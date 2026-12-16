@@ -98,6 +98,31 @@ pub enum Devices {
         /// A device ID or thing name.
         device: String,
     },
+    /// Restart a device. It answers at once, restarts a few seconds later and reconnects when
+    /// it's back, usually within a couple of minutes.
+    ///
+    /// It refuses while any of the device's streams is live, unless --force: those streams then
+    /// stop, and start again after the restart if they're still wanted live. Needs --yes. Not
+    /// retried: if it times out, check the device before sending it again.
+    Reboot(Power),
+    /// Shut a device down and turn it off. It doesn't come back by itself: someone has to turn
+    /// it on again by hand, so ask the person first.
+    ///
+    /// The same refusal, --force and --yes as `reboot`.
+    PowerOff(Power),
+}
+
+/// `heliosctl devices reboot` and `power-off`.
+#[derive(Debug, clap::Args)]
+pub struct Power {
+    /// A device ID (d-…) or thing name (t-…).
+    pub device: String,
+    /// Go ahead even if streams are live: they stop.
+    #[arg(long)]
+    pub force: bool,
+    /// Confirm it. heliosctl never asks, so without --yes it changes nothing (exit code 2).
+    #[arg(long)]
+    pub yes: bool,
 }
 
 /// The OpenAPI description of the Control API, from helios-contract's release.
@@ -149,6 +174,19 @@ async fn execute(cli: Cli) -> Result<output::Output, Failure> {
     match &cli.command {
         Command::Schema { operation } => schema(operation.as_deref()),
         Command::Devices(command) => {
+            if let Devices::Reboot(power) | Devices::PowerOff(power) = command
+                && !power.yes
+            {
+                let what = if matches!(command, Devices::Reboot(_)) {
+                    "restarts"
+                } else {
+                    "turns off"
+                };
+                return Err(Failure::Invalid(format!(
+                    "this {what} {}: give --yes to confirm",
+                    power.device
+                )));
+            }
             let client = connect(&cli).await?;
             devices(&client, command).await
         }
@@ -238,7 +276,28 @@ async fn devices(client: &Client, command: &Devices) -> Result<output::Output, F
                 .await?;
             Ok(output::Output::Device(found))
         }
+        Devices::Reboot(power) => power_command(client, power, "reboot").await,
+        Devices::PowerOff(power) => power_command(client, power, "power-off").await,
     }
+}
+
+/// RebootDevice or PowerOffDevice. Never retried: a request that timed out may have gone through.
+async fn power_command(
+    client: &Client,
+    power: &Power,
+    action: &str,
+) -> Result<output::Output, Failure> {
+    let id = device_id(client, &power.device).await?;
+    let answer = client
+        .call(
+            Method::Post,
+            &format!("/v1/control/devices/{}/{action}", segment(&id)),
+            &[],
+            Some(&json!({"force": power.force})),
+            false,
+        )
+        .await?;
+    Ok(output::Output::Power(answer))
 }
 
 /// Every device, following `nextToken`.

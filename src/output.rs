@@ -25,6 +25,8 @@ pub enum Output {
     Location(Value),
     /// GetDeviceUplinks' output: `{"uplinks": [...], "reportedAt"}`.
     Uplinks(Value),
+    /// RebootDevice's or PowerOffDevice's output: `{"action", "at"}`.
+    Power(Value),
     /// Plain JSON either way (`schema`, `--dry-run`).
     Json(Value),
 }
@@ -44,6 +46,7 @@ impl Output {
             Self::Wifi(v) => Self::Wifi(hide(v)),
             Self::Location(v) => Self::Location(hide(v)),
             Self::Uplinks(v) => Self::Uplinks(hide(v)),
+            Self::Power(v) => Self::Power(hide(v)),
             Self::Json(v) => Self::Json(hide(v)),
         }
     }
@@ -62,6 +65,7 @@ impl Output {
                 | Self::Wifi(value)
                 | Self::Location(value)
                 | Self::Uplinks(value)
+                | Self::Power(value)
                 | Self::Json(value),
                 true,
             )
@@ -77,7 +81,22 @@ impl Output {
             (Self::Wifi(value), false) => wifi(value),
             (Self::Location(value), false) => location(value),
             (Self::Uplinks(value), false) => uplinks(value),
+            (Self::Power(value), false) => power(value),
         }
+    }
+}
+
+fn power(value: &Value) -> String {
+    match value["action"].as_str() {
+        Some("poweroff") => format!(
+            "Powering off at {}. It stays off until someone turns it on by hand.",
+            text(&value["at"])
+        ),
+        Some("reboot") => format!(
+            "Restarting at {}. It reconnects when it's back, usually within a couple of minutes.",
+            text(&value["at"])
+        ),
+        _ => serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string()),
     }
 }
 

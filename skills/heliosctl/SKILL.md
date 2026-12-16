@@ -48,6 +48,10 @@ order below, and ask the user before anything disruptive.
   destination sends the video elsewhere.
 - Removing a Wi-Fi network (`wifi remove`): if the device is on that network, it can drop off the
   internet and stop answering.
+- Restarting or turning off a device (`devices reboot`, `devices power-off`), always, and say
+  what it does: a restart takes the device offline for a couple of minutes; a power-off leaves
+  it off until someone turns it on by hand. Never add `--force` unless the user said to stop the
+  live streams listed in the refusal.
 - Anything the user didn't ask for. Reading is always fine.
 
 ## Secrets
@@ -75,7 +79,7 @@ order below, and ask the user before anything disruptive.
 | 1 | Network or internal error, or (with `--wait`) the stream failed | Read the stream's `lastError`; retry a network error once with the same client token, then report |
 | 2 | Invalid input | Fix the input (the error names the part); don't retry as is |
 | 3 | Device or stream not found | Recheck names with `devices list` / `streams list` |
-| 4 | Refused by the service or the device; nothing changed | Read `error.type` and `refused` (each `setting` and `reason`) or `reason`; report it |
+| 4 | Refused by the service or the device; nothing changed | Read `error.type` and `refused` (each `setting` and `reason`), `liveStreams` or `reason`; report it |
 | 5 | Timed out (`DeviceUnreachable`: offline, nothing changed; or `--wait` ran out) | Check the device is online, read the stream again before retrying |
 | 6 | Not authorized | The user's credentials; don't work around it |
 | 7 | The device hasn't reported that yet | Wait, or check it's online, then read again |
@@ -101,6 +105,9 @@ Common tasks:
   selector, then `streams update … --source camera:<selector>` (dry run first).
 - Send a stream somewhere new: `streams set-destination <device> <stream> --url srt://host:port?streamid=...`
   (dry run first; `--url-file -` if it has a passphrase).
+- Restart a device the user asked to restart:
+  `heliosctl --json devices reboot <device> --yes`. Exit 4 with `liveStreams` means streams are
+  live: tell the user which, and add `--force` only if they say so.
 - Where is it: `heliosctl --json location <device>`. With no current fix, say so and give
   `lastFix` with its time (how old it is), not as if it were current.
 - Which connections is it using: `heliosctl --json uplinks <device>`. Each uplink's `bonding`

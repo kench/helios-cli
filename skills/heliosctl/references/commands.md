@@ -11,6 +11,15 @@ Every command takes `--json` (always use it), and the settings `--endpoint` (or
   `heliosVersion`.
 - `heliosctl --json devices get <device>`: one device, and its modules' states
   (`modules: {"net": "running", ...}`).
+- `heliosctl --json devices reboot <device> --yes [--force]`: restarts the device. Prints
+  `{"action": "reboot", "at"}` once the device has taken it; it goes down at `at` (a few seconds
+  later) and reconnects when it's back, usually within a couple of minutes. Without `--force`
+  it refuses while a stream is live: exit 4, `DevicePowerRefused` with `reason: streams_live`
+  and `liveStreams`, nothing changed. `--force` goes ahead and those streams stop (they start
+  again after the restart if they're still wanted live). Without `--yes` it does nothing
+  (exit 2). Never retried: after a timeout, check `devices get` before sending it again.
+- `heliosctl --json devices power-off <device> --yes [--force]`: shuts the device down and
+  turns it off, the same way. It doesn't come back by itself: someone has to turn it on by hand.
 
 ## Streams
 

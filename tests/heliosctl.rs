@@ -36,6 +36,8 @@ fn serve_once(
         }
         let mut body_in = vec![0u8; length];
         let _ = reader.read_exact(&mut body_in);
+        head.push_str("\r\n");
+        head.push_str(&String::from_utf8_lossy(&body_in));
         tx.send(head).unwrap();
         let mut stream = stream;
         let extra = error_type.map_or(String::new(), |kind| {
@@ -150,5 +152,86 @@ fn asks_for_public_addresses_only_with_the_flag() {
     assert!(
         head.starts_with("GET /dev/v1/control/devices/d-1/uplinks?includePublicAddresses=true "),
         "{head}"
+    );
+}
+
+#[test]
+fn power_commands_need_yes_and_send_nothing_without_it() {
+    for command in ["reboot", "power-off"] {
+        let (code, out, err) = heliosctl(
+            "http://127.0.0.1:9/dev",
+            &["--json", "devices", command, "d-1"],
+        );
+        assert_eq!(code, 2, "{err}");
+        assert!(out.is_empty());
+        let error: serde_json::Value = serde_json::from_str(&err).unwrap();
+        assert_eq!(error["error"]["type"], "InvalidInput");
+        assert!(
+            error["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("--yes"),
+            "{err}"
+        );
+    }
+}
+
+#[test]
+fn reboots_with_yes() {
+    let (endpoint, received) = serve_once(
+        202,
+        None,
+        r#"{"action": "reboot", "at": "2026-12-16T16:00:05Z"}"#,
+    );
+    let (code, out, err) = heliosctl(&endpoint, &["--json", "devices", "reboot", "d-1", "--yes"]);
+    assert_eq!(code, 0, "{err}");
+    let document: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(document["action"], "reboot");
+    let request = received.recv().unwrap();
+    assert!(
+        request.starts_with("POST /dev/v1/control/devices/d-1/reboot "),
+        "{request}"
+    );
+    assert!(request.ends_with(r#"{"force":false}"#), "{request}");
+
+    let (endpoint, _received) = serve_once(
+        202,
+        None,
+        r#"{"action": "poweroff", "at": "2026-12-16T16:00:05Z"}"#,
+    );
+    let (code, out, err) = heliosctl(&endpoint, &["devices", "power-off", "d-1", "--yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.starts_with("Powering off at 2026-12-16T16:00:05Z."),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_power_refusal_lists_the_live_streams() {
+    let body =
+        r#"{"message": "Streams are live.", "reason": "streams_live", "liveStreams": ["pocket"]}"#;
+    let (endpoint, received) = serve_once(409, Some("DevicePowerRefused"), body);
+    let (code, _, err) = heliosctl(
+        &endpoint,
+        &["--json", "devices", "power-off", "d-1", "--yes", "--force"],
+    );
+    assert_eq!(code, 4, "{err}");
+    let error: serde_json::Value = serde_json::from_str(&err).unwrap();
+    assert_eq!(error["error"]["type"], "DevicePowerRefused");
+    assert_eq!(error["error"]["liveStreams"][0], "pocket");
+    let request = received.recv().unwrap();
+    assert!(
+        request.starts_with("POST /dev/v1/control/devices/d-1/power-off "),
+        "{request}"
+    );
+    assert!(request.ends_with(r#"{"force":true}"#), "{request}");
+
+    let (endpoint, _received) = serve_once(409, Some("DevicePowerRefused"), body);
+    let (code, _, err) = heliosctl(&endpoint, &["devices", "reboot", "d-1", "--yes"]);
+    assert_eq!(code, 4);
+    assert!(
+        err.contains("live streams: pocket; --force goes ahead and stops them"),
+        "{err}"
     );
 }

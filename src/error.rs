@@ -13,8 +13,8 @@ pub mod exit {
     pub const INVALID: u8 = 2;
     /// Not found: `DeviceNotFound`, `StreamNotFound`.
     pub const NOT_FOUND: u8 = 3;
-    /// Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`, or the device's
-    /// `rejected`.
+    /// Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`,
+    /// `DevicePowerRefused`, or the device's `rejected`.
     pub const REFUSED: u8 = 4;
     /// The device didn't answer or apply in time: `DeviceUnreachable`, `--wait` timing out.
     pub const TIMED_OUT: u8 = 5;
@@ -58,8 +58,18 @@ pub enum Failure {
     Other(String),
 }
 
-/// A `StreamChangeRefused`'s settings, each with why: ` (profile: no profile "x"; bitrate: ...)`.
+/// A `StreamChangeRefused`'s settings, each with why: ` (profile: no profile "x"; bitrate: ...)`;
+/// or a `DevicePowerRefused`'s live streams: ` (live streams: pocket; --force stops them)`.
 fn refusals(members: &Map<String, Value>) -> String {
+    if let Some(live) = members.get("liveStreams").and_then(Value::as_array) {
+        let names: Vec<&str> = live.iter().filter_map(Value::as_str).collect();
+        if !names.is_empty() {
+            return format!(
+                " (live streams: {}; --force goes ahead and stops them)",
+                names.join(", ")
+            );
+        }
+    }
     let Some(refused) = members.get("refused").and_then(Value::as_array) else {
         return String::new();
     };
@@ -93,9 +103,10 @@ impl Failure {
             Self::Api { status, kind, .. } => match kind.as_str() {
                 "ValidationException" | "InvalidDestination" => exit::INVALID,
                 "DeviceNotFound" | "StreamNotFound" => exit::NOT_FOUND,
-                "SettingUnavailable" | "StreamChangeRefused" | "WifiNetworkRefused" => {
-                    exit::REFUSED
-                }
+                "SettingUnavailable"
+                | "StreamChangeRefused"
+                | "WifiNetworkRefused"
+                | "DevicePowerRefused" => exit::REFUSED,
                 "DeviceUnreachable" => exit::TIMED_OUT,
                 "DeviceStateUnavailable" => exit::UNAVAILABLE,
                 "RateLimited" => exit::THROTTLED,
@@ -166,6 +177,7 @@ mod tests {
             (api(404, "StreamNotFound"), 3),
             (api(409, "SettingUnavailable"), 4),
             (api(409, "WifiNetworkRefused"), 4),
+            (api(409, "DevicePowerRefused"), 4),
             (Failure::Refused("x".into()), 4),
             (api(504, "DeviceUnreachable"), 5),
             (Failure::TimedOut("x".into()), 5),

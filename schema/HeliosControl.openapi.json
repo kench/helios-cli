@@ -333,6 +333,277 @@
                 }
             }
         },
+        "/v1/control/devices/{deviceId}/name": {
+            "delete": {
+                "description": "Removes a device's name, so clients show its thing name or device ID again. Removing a name\nthe device doesn't have succeeds.",
+                "operationId": "DeleteDeviceName",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DeleteDeviceName 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeleteDeviceNameResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Names a device, or renames it: a label for people in the device's record (DeviceName), shown\nby the Helios console and Workbench. It changes only the cloud's record, not the device, so\nthe device needn't be online. Idempotent: the same name again changes nothing.",
+                "operationId": "SetDeviceName",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetDeviceNameRequestContent"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SetDeviceName 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SetDeviceNameResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/power-off": {
+            "post": {
+                "description": "Shuts the device down and turns it off (helios-power-poweroff-v1, Helios's power.poweroff),\nas RebootDevice does but without coming back: someone has to turn it on again by hand, so\nclients ask the person first. The same refusal, timing and retry advice as RebootDevice.",
+                "operationId": "PowerOffDevice",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PowerOffDeviceRequestContent"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "PowerOffDevice 202 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PowerOffDeviceResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "DevicePowerRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DevicePowerRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/control/devices/{deviceId}/profiles": {
             "get": {
                 "description": "Lists the encoding profiles defined on the device, which a stream can be switched between.",
@@ -414,6 +685,113 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/reboot": {
+            "post": {
+                "description": "Restarts the device (an AWS IoT command execution, helios-power-reboot-v1, Helios's\npower.reboot). The response comes once the device has taken it; it restarts a few seconds\nlater (`at`) and reconnects when it's back, usually within a couple of minutes. It refuses\nwhile any of its streams is live, unless `force` is true: then those streams stop and start\nagain after the restart if they're still wanted live. Sending it again while the restart is\non its way changes nothing. The device must be online: if it doesn't answer in time, the call\nfails with DeviceUnreachable and nothing is changed. Not retried by the service, and callers\nshouldn't retry it blindly either: a timed-out request may have restarted the device.",
+                "operationId": "RebootDevice",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RebootDeviceRequestContent"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "RebootDevice 202 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RebootDeviceResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "DevicePowerRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DevicePowerRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
                                 }
                             }
                         }
@@ -1678,6 +2056,17 @@
                     "video"
                 ]
             },
+            "DeleteDeviceNameResponseContent": {
+                "type": "object",
+                "properties": {
+                    "device": {
+                        "$ref": "#/components/schemas/DeviceSummary"
+                    }
+                },
+                "required": [
+                    "device"
+                ]
+            },
             "DeleteWifiNetworkResponseContent": {
                 "type": "object",
                 "properties": {
@@ -1705,6 +2094,39 @@
                         "type": "string"
                     }
                 }
+            },
+            "DevicePowerAction": {
+                "type": "string",
+                "enum": [
+                    "reboot",
+                    "poweroff"
+                ]
+            },
+            "DevicePowerRefusedResponseContent": {
+                "type": "object",
+                "description": "The device refused to go down and changed nothing: streams are live (send `force` to go\nahead anyway), or its Helios has no power commands.",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "streams_live or unsupported."
+                    },
+                    "liveStreams": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                        },
+                        "description": "The live streams, when the reason is streams_live."
+                    }
+                },
+                "required": [
+                    "reason"
+                ]
             },
             "DeviceRole": {
                 "type": "string",
@@ -1743,6 +2165,13 @@
                         "minLength": 1,
                         "pattern": "^[a-zA-Z0-9:_-]+$",
                         "description": "AWS IoT thing name. Also used as the MQTT client ID.\n\nAny valid AWS IoT thing name is accepted. The strongly recommended format is\n\"t-\" followed by a ULID (for example \"t-01JD5VY2K7M9Q4R6T8V0X2Z4B6\"),\nmatching device and challenge IDs. It is not enforced."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x1F\\x7F\\s]([^\\x00-\\x1F\\x7F]*[^\\x00-\\x1F\\x7F\\s])?$",
+                        "description": "Its name for people (SetDeviceName), if it has one. Clients show this when it's there,\nand the thing name or device ID when it isn't."
                     },
                     "role": {
                         "$ref": "#/components/schemas/DeviceRole"
@@ -2213,6 +2642,33 @@
                     "pattern": "^[a-z][a-z0-9-]*$"
                 }
             },
+            "PowerOffDeviceRequestContent": {
+                "type": "object",
+                "properties": {
+                    "force": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Go ahead even if streams are live: they stop when the device goes down."
+                    }
+                }
+            },
+            "PowerOffDeviceResponseContent": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "$ref": "#/components/schemas/DevicePowerAction"
+                    },
+                    "at": {
+                        "type": "string",
+                        "description": "When the device goes down, by its clock.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "action",
+                    "at"
+                ]
+            },
             "ProfileDescription": {
                 "type": "object",
                 "description": "An encoding profile defined on the device. Read-only here: profiles are defined in the\ndevice's configuration.",
@@ -2307,6 +2763,33 @@
                         "type": "string"
                     }
                 }
+            },
+            "RebootDeviceRequestContent": {
+                "type": "object",
+                "properties": {
+                    "force": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Go ahead even if streams are live: they stop when the device goes down."
+                    }
+                }
+            },
+            "RebootDeviceResponseContent": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "$ref": "#/components/schemas/DevicePowerAction"
+                    },
+                    "at": {
+                        "type": "string",
+                        "description": "When the device goes down, by its clock.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "action",
+                    "at"
+                ]
             },
             "RecordingState": {
                 "type": "string",
@@ -2460,6 +2943,32 @@
                 },
                 "required": [
                     "key"
+                ]
+            },
+            "SetDeviceNameRequestContent": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x1F\\x7F\\s]([^\\x00-\\x1F\\x7F]*[^\\x00-\\x1F\\x7F\\s])?$",
+                        "description": "A device's name for people, for example \"Orange Pi backpack\": a label in the device's\nrecord, not an identifier (two devices may share one; the device ID identifies it). 1 to 64\ncharacters, no control characters, and no spaces at either end."
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "SetDeviceNameResponseContent": {
+                "type": "object",
+                "properties": {
+                    "device": {
+                        "$ref": "#/components/schemas/DeviceSummary"
+                    }
+                },
+                "required": [
+                    "device"
                 ]
             },
             "SetStreamDestinationRequestContent": {

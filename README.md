@@ -8,6 +8,8 @@ The Helios Control API's command-line client, for operators and AI agents (HLD 7
 ```sh
 heliosctl devices list
 heliosctl --json devices get t-01M80KAX049HNYQ4K9NYP8SNFH
+heliosctl devices reboot t-01M80KAX… --yes          # refuses while a stream is live
+heliosctl devices power-off t-01M80KAX… --yes --force # stays off until turned on by hand
 heliosctl schema SetWifiNetwork
 
 heliosctl streams list t-01M80KAX049HNYQ4K9NYP8SNFH
@@ -36,7 +38,8 @@ Sources: `camera:<video>[,audio=<device>]` (`usb:1-1.3` or `<vid>:<pid>:<serial>
 - `--json` on every command prints exactly one JSON document on stdout: the API's response,
   with the model's member names. Errors then go to stderr as
   `{"error": {"type", "message", ...the error's members}}`.
-- Never interactive: no prompts, no pager, no browser.
+- Never interactive: no prompts, no pager, no browser. `devices reboot` and `devices power-off`
+  need `--yes` instead of asking, and are never retried (a timed-out one may have gone through).
 - Changes (`streams start|stop|update|set-destination`) carry a client token (`--client-token`,
   default random), so they're retried safely. `--dry-run` checks the input with the service's
   rules and prints `{"dryRun": true, "request": {...}}` without sending; for a device ID it needs
@@ -60,7 +63,7 @@ Sources: `camera:<video>[,audio=<device>]` (`usb:1-1.3` or `<vid>:<pid>:<serial>
 | 1 | Anything else: a network error, an internal error, a bad response |
 | 2 | Invalid input: usage, `ValidationException`, `InvalidDestination` |
 | 3 | Not found: `DeviceNotFound`, `StreamNotFound` |
-| 4 | Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`, the device's `rejected` |
+| 4 | Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`, `DevicePowerRefused`, the device's `rejected` |
 | 5 | The device didn't answer or reach the state in time: `DeviceUnreachable`, `--wait` timing out |
 | 6 | Not authorized: no credentials, HTTP 403 |
 | 7 | The device hasn't reported that: `DeviceStateUnavailable` |

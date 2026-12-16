@@ -33,6 +33,12 @@ List every device
 .TP
 heliosctl\-devices\-get(1)
 One device: its record, connection, Helios version and modules
+.TP
+heliosctl\-devices\-reboot(1)
+Restart a device. It answers at once, restarts a few seconds later and reconnects when it\*(Aqs back, usually within a couple of minutes
+.TP
+heliosctl\-devices\-power\-off(1)
+Shut a device down and turn it off. It doesn\*(Aqt come back by itself: someone has to turn it on again by hand, so ask the person first
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
 .SH "SEE ALSO"

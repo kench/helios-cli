@@ -1,0 +1,43 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH heliosctl-devices-reboot 1 0.5.0 "heliosctl 0.5.0" "Helios Manual"
+.SH NAME
+heliosctl\-devices\-reboot \- Restart a device. It answers at once, restarts a few seconds later and reconnects when it\*(Aqs back, usually within a couple of minutes
+.SH SYNOPSIS
+\fBheliosctl devices reboot\fR [\fB\-\-force\fR] [\fB\-\-json\fR] [\fB\-\-show\-secrets\fR] [\fB\-\-yes\fR] [\fB\-\-endpoint\fR] [\fB\-\-profile\fR] [\fB\-\-region\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIDEVICE\fR> 
+.SH DESCRIPTION
+Restart a device. It answers at once, restarts a few seconds later and reconnects when it\*(Aqs back, usually within a couple of minutes.
+.PP
+It refuses while any of the device\*(Aqs streams is live, unless \-\-force: those streams then stop, and start again after the restart if they\*(Aqre still wanted live. Needs \-\-yes. Not retried: if it times out, check the device before sending it again.
+.SH OPTIONS
+.TP
+\fB\-\-force\fR
+Go ahead even if streams are live: they stop
+.TP
+\fB\-\-json\fR
+Print one JSON document on stdout, and errors as JSON on stderr
+.TP
+\fB\-\-show\-secrets\fR
+Show secrets in full: destinations\*(Aq and Wi\-Fi networks\*(Aq passphrases (else `***`)
+.TP
+\fB\-\-yes\fR
+Confirm it. heliosctl never asks, so without \-\-yes it changes nothing (exit code 2)
+.TP
+\fB\-\-endpoint\fR \fI<ENDPOINT>\fR
+The Control API\*(Aqs base URL (…/dev)
+.TP
+\fB\-\-profile\fR \fI<PROFILE>\fR
+The AWS profile: one that assumes helios\-operator [default: helios\-operator]
+.TP
+\fB\-\-region\fR \fI<REGION>\fR
+The AWS region [default: the profile\*(Aqs]
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIDEVICE\fR>
+A device ID (d\-…) or thing name (t\-…)
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH "SEE ALSO"
+\fBheliosctl\fR(1), for exit status, environment, files and security.

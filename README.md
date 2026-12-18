@@ -75,7 +75,7 @@ Prebuilt binaries are on each [release](https://github.com/kench/helios-cli/rele
 x86_64 and arm64 (glibc 2.31 or newer: Debian 11, Ubuntu 22.04) and macOS on Apple silicon:
 
 ```sh
-version=0.5.0 target=x86_64-unknown-linux-gnu    # or aarch64-unknown-linux-gnu, aarch64-apple-darwin
+version=0.6.0 target=x86_64-unknown-linux-gnu    # or aarch64-unknown-linux-gnu, aarch64-apple-darwin
 base=https://github.com/kench/helios-cli/releases/download/v$version
 curl -fLO "$base/heliosctl-$version-$target.tar.gz" -fLO "$base/SHA256SUMS"
 sha256sum --ignore-missing -c SHA256SUMS          # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS

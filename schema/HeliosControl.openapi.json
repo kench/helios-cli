@@ -2234,7 +2234,17 @@
             },
             "GetDeviceLocationResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "gpsd": {
                         "$ref": "#/components/schemas/GpsdState"
                     },
@@ -2291,7 +2301,17 @@
             },
             "GetDeviceUplinksResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "uplinks": {
                         "type": "array",
                         "items": {
@@ -2311,7 +2331,17 @@
             },
             "GetStreamResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "stream": {
                         "$ref": "#/components/schemas/StreamDescription"
                     }
@@ -2560,7 +2590,17 @@
             },
             "ListInputsResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "inputs": {
                         "type": "array",
                         "items": {
@@ -2579,7 +2619,17 @@
             },
             "ListProfilesResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "profiles": {
                         "type": "array",
                         "items": {
@@ -2593,7 +2643,17 @@
             },
             "ListStreamsResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "streams": {
                         "type": "array",
                         "items": {
@@ -2610,7 +2670,17 @@
             },
             "ListWifiNetworksResponseContent": {
                 "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
                 "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
                     "networks": {
                         "type": "array",
                         "items": {

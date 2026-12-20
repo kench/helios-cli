@@ -87,7 +87,8 @@ mkdir -p ~/.local/share/man/man1 && cp "heliosctl-$version-$target"/man/*.1 ~/.l
 Or build it: `cargo install --locked --git https://github.com/kench/helios-cli.git`.
 
 A release is a `v<version>` tag on `main` matching `Cargo.toml`; `.github/workflows/release.yml`
-checks that, builds, and publishes.
+checks that, builds, and publishes. The PR that bumps the version also regenerates the SBOM
+(`sbom.cdx.json`, with `.github/scripts/sbom.sh`).
 
 ## Setup
 

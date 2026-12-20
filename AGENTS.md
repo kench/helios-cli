@@ -21,6 +21,7 @@ examples/manpages.rs  generates man/ from the clap definitions (cargo run --exam
 man/            the generated manual pages (checked in; never edit by hand)
 skills/heliosctl/  the agent skill (Agent Skills format: SKILL.md + references/); tests/skill.rs
                 checks it against the CLI. Update it with any change to commands or flags
+sbom.cdx.json   the CycloneDX SBOM, from .github/scripts/sbom.sh (checked by sbom.yml)
 ```
 
 ## Rules
@@ -36,5 +37,9 @@ skills/heliosctl/  the agent skill (Agent Skills format: SKILL.md + references/)
   helios-cloud's `Destinations.java` and its test cases.
 - When the contract moves to a new tag, update the submodule and `schema/` together (a test
   checks they match).
+- SBOM: `sbom.cdx.json` (CycloneDX) lists heliosctl and every crate it depends on, for all
+  features and targets. A PR that changes `Cargo.lock` or `Cargo.toml` (a version bump too)
+  regenerates it with `.github/scripts/sbom.sh` (needs `cargo-cyclonedx` at the version in
+  `sbom.yml`, and `jq`); the SBOM workflow fails otherwise.
 - Don't push tags or change repository settings without the owner's OK; an OK for a release
   covers that one tag.

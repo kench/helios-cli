@@ -122,3 +122,8 @@ Common tasks:
 Say what you changed, on which device and stream, and what the device reports now
 (`reported.state`, bitrate, destination with passphrases hidden). If something was refused or
 timed out, say so plainly, with the error type and reason.
+
+Inputs, profiles, location, uplinks, Wi-Fi networks and streams are what the device last
+reported. When the answer has `"connected": false`, the device is offline (since
+`connectionChangedAt`) and that report may be old: say so, with its `reportedAt`, rather than
+present it as current.

@@ -5,6 +5,11 @@ Every command takes `--json` (always use it), and the settings `--endpoint` (or
 `AWS_PROFILE`) and `--region`. `<device>` is a thing name (`t-…`) or a device ID (`d-…`).
 `heliosctl <command> --help` and `man heliosctl-<command>` say the same as this page.
 
+The reads served from the device's last report (`inputs list`, `profiles list`, `location`,
+`uplinks`, `wifi list`, `streams list`, `streams get`) also return `connected` and
+`connectionChangedAt` when the service knows them. Without `--json`, heliosctl starts with
+"Device offline since …: this is its last report" when `connected` is false.
+
 ## Devices
 
 - `heliosctl --json devices list`: every device: `deviceId`, `thingName`, `role`, `status`,

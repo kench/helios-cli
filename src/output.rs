@@ -74,15 +74,37 @@ impl Output {
             }
             (Self::Devices(value), false) => devices(value),
             (Self::Device(value), false) => device(value),
-            (Self::Streams(value), false) => streams(value),
-            (Self::Stream(value), false) => stream(&value["stream"]),
-            (Self::Inputs(value), false) => inputs(value),
-            (Self::Profiles(value), false) => profiles(value),
-            (Self::Wifi(value), false) => wifi(value),
-            (Self::Location(value), false) => location(value),
-            (Self::Uplinks(value), false) => uplinks(value),
+            (Self::Streams(value), false) => offline(value, streams(value)),
+            (Self::Stream(value), false) => offline(value, stream(&value["stream"])),
+            (Self::Inputs(value), false) => offline(value, inputs(value)),
+            (Self::Profiles(value), false) => offline(value, profiles(value)),
+            (Self::Wifi(value), false) => offline(value, wifi(value)),
+            (Self::Location(value), false) => offline(value, location(value)),
+            (Self::Uplinks(value), false) => offline(value, uplinks(value)),
             (Self::Power(value), false) => power(value),
         }
+    }
+}
+
+/// A read served from the device's last report, headed by a line saying the device is offline
+/// when the API says so, so an old report isn't taken for a current one.
+fn offline(value: &Value, summary: String) -> String {
+    if value["connected"] != Value::Bool(false) {
+        return summary;
+    }
+    let mut note = String::from("Device offline");
+    if let Some(since) = value["connectionChangedAt"].as_str() {
+        let _ = write!(note, " since {since}");
+    }
+    note.push_str(": this is its last report");
+    if let Some(reported) = value["reportedAt"].as_str() {
+        let _ = write!(note, ", from {reported}");
+    }
+    note.push('.');
+    if summary.is_empty() {
+        note
+    } else {
+        format!("{note}\n{summary}")
     }
 }
 
@@ -648,6 +670,62 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn says_when_a_report_is_from_an_offline_device() {
+        let offline = Output::Profiles(json!({
+            "connected": false,
+            "connectionChangedAt": "2026-12-20T01:17:56Z",
+            "profiles": [],
+        }))
+        .render(false);
+        assert!(
+            offline.starts_with(
+                "Device offline since 2026-12-20T01:17:56Z: this is its last report.\n"
+            ),
+            "{offline}"
+        );
+
+        let location = Output::Location(json!({
+            "connected": false,
+            "gpsd": "connected",
+            "receivers": [],
+            "fix": {"mode": "none"},
+            "since": "2026-11-22T20:10:02Z",
+            "reportedAt": "2026-11-22T20:15:30Z",
+        }))
+        .render(false);
+        assert!(
+            location.starts_with(
+                "Device offline: this is its last report, from 2026-11-22T20:15:30Z.\ngpsd"
+            ),
+            "{location}"
+        );
+
+        let networks = json!({"connected": false, "networks": []});
+        assert_eq!(
+            Output::Wifi(networks.clone()).render(false),
+            format!(
+                "Device offline: this is its last report.\n{}",
+                wifi(&networks)
+            )
+        );
+
+        // Connected, or not known: no note. And --json is the API's document as it is.
+        let connected = json!({"connected": true, "profiles": []});
+        assert!(
+            !Output::Profiles(connected)
+                .render(false)
+                .contains("offline")
+        );
+        let unknown = json!({"profiles": []});
+        assert!(!Output::Profiles(unknown).render(false).contains("offline"));
+        assert!(
+            !Output::Location(json!({"connected": false}))
+                .render(true)
+                .contains("offline")
+        );
+    }
 
     #[test]
     fn summarizes_a_location() {

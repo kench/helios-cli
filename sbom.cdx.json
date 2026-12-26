@@ -12,9 +12,9 @@
     ],
     "component": {
       "type": "application",
-      "bom-ref": "path+file://.#helios-cli@0.6.0",
+      "bom-ref": "path+file://.#helios-cli@0.7.0",
       "name": "helios-cli",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "description": "heliosctl: the Helios Control API's command-line client, for operators and AI agents",
       "scope": "required",
       "licenses": [
@@ -22,31 +22,31 @@
           "expression": "CC0-1.0"
         }
       ],
-      "purl": "pkg:cargo/helios-cli@0.6.0?download_url=file://.",
+      "purl": "pkg:cargo/helios-cli@0.7.0?download_url=file://.",
       "components": [
         {
           "type": "library",
-          "bom-ref": "path+file://.#helios-cli@0.6.0 bin-target-0",
+          "bom-ref": "path+file://.#helios-cli@0.7.0 bin-target-0",
           "name": "helios_cli",
-          "version": "0.6.0",
+          "version": "0.7.0",
           "licenses": [
             {
               "expression": "CC0-1.0"
             }
           ],
-          "purl": "pkg:cargo/helios-cli@0.6.0?download_url=file://.#src/lib.rs"
+          "purl": "pkg:cargo/helios-cli@0.7.0?download_url=file://.#src/lib.rs"
         },
         {
           "type": "application",
-          "bom-ref": "path+file://.#helios-cli@0.6.0 bin-target-1",
+          "bom-ref": "path+file://.#helios-cli@0.7.0 bin-target-1",
           "name": "heliosctl",
-          "version": "0.6.0",
+          "version": "0.7.0",
           "licenses": [
             {
               "expression": "CC0-1.0"
             }
           ],
-          "purl": "pkg:cargo/helios-cli@0.6.0?download_url=file://.#src/main.rs"
+          "purl": "pkg:cargo/helios-cli@0.7.0?download_url=file://.#src/main.rs"
         }
       ]
     },
@@ -8348,7 +8348,7 @@
   ],
   "dependencies": [
     {
-      "ref": "path+file://.#helios-cli@0.6.0",
+      "ref": "path+file://.#helios-cli@0.7.0",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#aws-config@1.15.0",
         "registry+https://github.com/rust-lang/crates.io-index#aws-credential-types@1.4.0",

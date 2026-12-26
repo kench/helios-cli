@@ -662,7 +662,30 @@ fn device(value: &Value) -> String {
             .collect();
         let _ = writeln!(out, "{:10} {}", "Modules", list.join(", "));
     }
+    if let Some(dsm) = synology(&value["synology"]) {
+        let _ = writeln!(out, "{:10} {dsm}", "DSM");
+    }
     out.trim_end().to_owned()
+}
+
+/// A Synology NAS's DSM and model (GetDevice's `synology`), for example
+/// `7.2.2-72806 Update 11 (DS220+, geminilake)`; `None` for other devices.
+fn synology(value: &Value) -> Option<String> {
+    let mut dsm = value["dsmVersion"].as_str()?.to_owned();
+    if let Some(build) = value["dsmBuild"].as_u64() {
+        dsm.push_str(&format!("-{build}"));
+    }
+    if let Some(update) = value["dsmUpdate"].as_u64().filter(|&update| update > 0) {
+        dsm.push_str(&format!(" Update {update}"));
+    }
+    let about: Vec<&str> = ["model", "platform"]
+        .iter()
+        .filter_map(|key| value[*key].as_str())
+        .collect();
+    if !about.is_empty() {
+        dsm.push_str(&format!(" ({})", about.join(", ")));
+    }
+    Some(dsm)
 }
 
 #[cfg(test)]
@@ -1021,5 +1044,24 @@ mod tests {
                 .render(false)
                 .contains("Modules")
         );
+        assert!(!summary.contains("DSM"), "not a NAS");
+    }
+
+    #[test]
+    fn a_nas_shows_its_dsm() {
+        let nas = |synology: Value| {
+            Output::Device(json!({"device": {"deviceId": "d-1"}, "synology": synology}))
+                .render(false)
+        };
+        let full = nas(
+            json!({"dsmVersion": "7.2.2", "dsmBuild": 72806, "dsmUpdate": 11,
+                              "model": "DS220+", "platform": "geminilake"}),
+        );
+        assert!(
+            full.contains("DSM        7.2.2-72806 Update 11 (DS220+, geminilake)"),
+            "{full}"
+        );
+        let bare = nas(json!({"dsmVersion": "7.2.1", "dsmUpdate": 0}));
+        assert!(bare.ends_with("DSM        7.2.1"), "{bare}");
     }
 }

@@ -18,6 +18,8 @@ heliosctl streams update t-01M80KAX… pocket --bitrate 3000 --dry-run
 heliosctl streams update t-01M80KAX… pocket --source rtmp:ingest --encoding-profile hevc
 heliosctl streams set-destination t-01M80KAX… pocket --url 'srtla://10.0.0.1:5000'
 heliosctl streams set-destination t-01M80KAX… pocket --url-file - < destination.txt
+heliosctl streams sessions t-01M80KAX… pocket        # each live run's metrics summary, 28 days
+heliosctl streams metrics t-01M80KAX… pocket --windows --step 1m
 
 heliosctl inputs list t-01M80KAX…
 heliosctl profiles list t-01M80KAX…
@@ -62,7 +64,7 @@ Sources: `camera:<video>[,audio=<device>]` (`usb:1-1.3` or `<vid>:<pid>:<serial>
 | 0 | Done |
 | 1 | Anything else: a network error, an internal error, a bad response |
 | 2 | Invalid input: usage, `ValidationException`, `InvalidDestination` |
-| 3 | Not found: `DeviceNotFound`, `StreamNotFound` |
+| 3 | Not found: `DeviceNotFound`, `StreamNotFound`, `StreamSessionNotFound` |
 | 4 | Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`, `DevicePowerRefused`, the device's `rejected` |
 | 5 | The device didn't answer or reach the state in time: `DeviceUnreachable`, `--wait` timing out |
 | 6 | Not authorized: no credentials, HTTP 403 |

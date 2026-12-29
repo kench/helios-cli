@@ -37,6 +37,32 @@ Reads:
   the oldest are deleted when the disk fills.
 - `heliosctl --json streams get <device> <stream>`: one stream.
 
+Metrics (LLD 15), from the cloud's store rather than the device, so they answer while it's
+offline. A session is one live run of a stream (its ID is a ULID), kept 28 days; a window is
+one `stream.metrics` report from the device, normally 10 s, kept 14 days:
+
+- `heliosctl --json streams sessions <device> <stream>`: `{"sessions": [...]}`, newest first,
+  every page. Each: `sessionId`, `outputId`, `transport` (`srt`, `srtla`), `startedAt`,
+  `lastWindowAt`, `endedAt` (absent while live, or if the final window never came),
+  `windowsReceived`, `windowsMissing`, `windowsAvailable`, `liveSeconds`,
+  `encoderBitrateKbps` (`avg`, `max`), `droppedFrames`, `maxLinkRttMs`, `totalNaks`,
+  `degradedLinkSeconds` (fewer links than the output has), `stateSeconds` and `links` (per
+  interface: `kind`, `connectedSeconds`, `weakSeconds`, `rttMs`, `bitrateKbps`, `naks`,
+  `txBytes`). Empty when the stream hasn't been live in 28 days.
+- `heliosctl --json streams metrics <device> <stream> [--session <id>] [--windows]
+  [--after-seq <n>] [--step 10s|1m|5m]`: `{"session": {...}}`, the latest session (or
+  `--session`), the same summary as above. `--windows` adds `windows`, every page, in order:
+  each `seq`, `windows` (how many it merges), `start`, `durationMs`, `samples`, `final`,
+  `encoder` (`kind`, `fps`, `bitrateKbps`, `dropFrames`, `dupFrames`, `speed`), `sourceKbps`,
+  `state` (`starting`, `up`, `degraded`, `down`, `no_uplinks`), `negotiatedLatencyMs`,
+  `activeLinks` (`min`, `max`), `totalLinks` and `links` (per interface: `rttMs`,
+  `bitrateKbps`, `window`, `inFlight`, `ccLossPermille` as `{min, avg, max}`, `naks`,
+  `txBytes`, `txDropped`, `reset`, `wifiSignalDbm`, `shapingRateKbps`, ...). `--after-seq`
+  gives only windows after that `seq` (to follow a live session); `--step` merges windows into
+  buckets (for an hour or more, use `1m` or `5m`: an hour is 360 windows). Both need
+  `--windows`. Exit 3 (`StreamSessionNotFound`) when the stream has no session in 28 days.
+  Links are named by interface, never by address.
+
 Changes (each takes `--dry-run`, `--wait`, `--timeout <seconds>` (default 60) and
 `--client-token <token>`):
 

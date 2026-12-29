@@ -2,11 +2,11 @@
 .el .ds Aq '
 .TH heliosctl-streams 1 0.7.0 "heliosctl 0.7.0" "Helios Manual"
 .SH NAME
-heliosctl\-streams \- A device\*(Aqs streams: list, get, start, stop, update, set\-destination
+heliosctl\-streams \- A device\*(Aqs streams: list, get, start, stop, update, set\-destination; sessions and metrics
 .SH SYNOPSIS
 \fBheliosctl streams\fR [\fB\-\-json\fR] [\fB\-\-show\-secrets\fR] [\fB\-\-endpoint\fR] [\fB\-\-profile\fR] [\fB\-\-region\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
 .SH DESCRIPTION
-A device\*(Aqs streams: list, get, start, stop, update, set\-destination
+A device\*(Aqs streams: list, get, start, stop, update, set\-destination; sessions and metrics
 .SH OPTIONS
 .TP
 \fB\-\-json\fR
@@ -33,6 +33,12 @@ A device\*(Aqs streams: desired and reported state
 .TP
 heliosctl\-streams\-get(1)
 One stream
+.TP
+heliosctl\-streams\-sessions(1)
+A stream\*(Aqs metrics sessions, newest first: one per time it went live, kept 28 days
+.TP
+heliosctl\-streams\-metrics(1)
+A stream\*(Aqs metrics: a session\*(Aqs summary (the latest by default) and, with \-\-windows, its windows (normally 10 s each, kept 14 days)
 .TP
 heliosctl\-streams\-start(1)
 Start a stream (desired state live)

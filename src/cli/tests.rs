@@ -58,11 +58,22 @@ fn the_bundled_schema_is_the_pinned_contracts() {
     // The OpenAPI file comes from the release the contract submodule is pinned to: same
     // service version, and every operation the model defines.
     let document: Value = serde_json::from_str(OPENAPI).unwrap();
-    let model = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/contract/model/control.smithy"
-    ))
-    .expect("the contract submodule (git submodule update --init)");
+    // The service is in control.smithy; some of its operations are in other control*.smithy.
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/contract/model");
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .expect("the contract submodule (git submodule update --init)")
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("control") && name.ends_with(".smithy"))
+        })
+        .collect();
+    files.sort();
+    let model: String = files
+        .iter()
+        .map(|path| format!("\n{}", std::fs::read_to_string(path).unwrap()))
+        .collect();
     let version = document["info"]["version"].as_str().unwrap();
     assert!(
         model.contains(&format!("version: \"{version}\"")),

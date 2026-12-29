@@ -81,7 +81,7 @@
         },
         "/v1/control/devices/{deviceId}": {
             "get": {
-                "description": "Gets one device: its record, connection, Helios version and modules.",
+                "description": "Gets one device: its record, connection, Helios version and modules, and for a Synology NAS\nits DSM version and model.",
                 "operationId": "GetDevice",
                 "parameters": [
                     {
@@ -150,6 +150,681 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/cameras": {
+            "get": {
+                "description": "Lists the cameras the device controls, as it last reported them (in its `ptz` shadow).",
+                "operationId": "ListCameras",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ListCameras 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListCamerasResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "DeviceStateUnavailable 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceStateUnavailableResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/cameras/{cameraId}": {
+            "delete": {
+                "description": "Removes a camera from the device (an AWS IoT command execution, helios-ptz-camera-remove-v1,\nHelios's ptz.camera.remove). Removing one the device doesn't have succeeds. The camera itself\nis left as it is. The device must be online, as for PutCamera.",
+                "operationId": "DeleteCamera",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "cameraId",
+                        "in": "path",
+                        "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 32,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DeleteCamera 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeleteCameraResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "CameraRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Adds a camera for the device to control, or replaces the one with this ID (an AWS IoT\ncommand execution, helios-ptz-camera-set-v1, Helios's ptz.camera.set). The device keeps up\nto 16 cameras and reports them in its `ptz` shadow. It refuses an address that isn't on a\nlocal network (private or link-local IPv4, or unique local IPv6): it never sends camera\ncommands beyond its LAN. Saving a camera doesn't contact it. The device must be online: if\nit doesn't answer in time, the call fails with DeviceUnreachable and nothing is changed.",
+                "operationId": "PutCamera",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PutCameraRequestContent"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "cameraId",
+                        "in": "path",
+                        "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 32,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PutCamera 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PutCameraResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "CameraRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/cameras/{cameraId}/home": {
+            "post": {
+                "description": "Moves a camera to its home position (an AWS IoT command execution, helios-ptz-home-v1,\nHelios's ptz.home; VISCA's pan-tilt home). As RecallCameraPreset: the answer comes once the\ncamera has acknowledged it, and clients ask the person first.",
+                "operationId": "HomeCamera",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "cameraId",
+                        "in": "path",
+                        "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 32,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HomeCamera 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HomeCameraResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "CameraNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "CameraRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/cameras/{cameraId}/presets/{preset}/recall": {
+            "post": {
+                "description": "Moves a camera to one of its presets (an AWS IoT command execution,\nhelios-ptz-preset-recall-v1, Helios's ptz.preset.recall; VISCA's memory recall). The answer\ncomes once the camera has acknowledged the command; the move itself takes a few seconds\nmore. The camera may be on air, so clients ask the person first. A camera refuses a preset\nnumber beyond the ones it has (CameraRefused, camera_error); one it has but never saved may\nmove nowhere. The device must be online, as for PutCamera.",
+                "operationId": "RecallCameraPreset",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "cameraId",
+                        "in": "path",
+                        "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 32,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "preset",
+                        "in": "path",
+                        "description": "A camera preset. VISCA's numbers go from 0 to 255; how many a camera has depends on the\ncamera.",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "description": "A camera preset. VISCA's numbers go from 0 to 255; how many a camera has depends on the\ncamera."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "RecallCameraPreset 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecallCameraPresetResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "CameraNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "CameraRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/cameras/{cameraId}/presets/{preset}/save": {
+            "post": {
+                "description": "Saves where a camera points now (pan, tilt, zoom and focus) as one of its presets, replacing\nwhat that preset held (an AWS IoT command execution, helios-ptz-preset-save-v1, Helios's\nptz.preset.save; VISCA's memory set). It can't be undone, so clients ask the person first.\nThe answer comes once the camera has finished saving. The device must be online, as for\nPutCamera.",
+                "operationId": "SaveCameraPreset",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "cameraId",
+                        "in": "path",
+                        "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 32,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "preset",
+                        "in": "path",
+                        "description": "A camera preset. VISCA's numbers go from 0 to 255; how many a camera has depends on the\ncamera.",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "description": "A camera preset. VISCA's numbers go from 0 to 255; how many a camera has depends on the\ncamera."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SaveCameraPreset 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SaveCameraPresetResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "CameraNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "CameraRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CameraRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
                                 }
                             }
                         }
@@ -799,6 +1474,296 @@
                 }
             }
         },
+        "/v1/control/devices/{deviceId}/shaping": {
+            "delete": {
+                "description": "Drops the rules and delay threshold set through this API, so the device's `helios.toml`\nones apply again (the\nsame command as PutUplinkShaping). Resetting a device that has none set succeeds. The device\nmust be online, as for PutUplinkShaping.",
+                "operationId": "ResetUplinkShaping",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ResetUplinkShaping 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ResetUplinkShapingResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "ShapingRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShapingRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "description": "The device's uplink shaping rules, as it last reported them (in its `net` shadow), and where\nthey come from (LLD 3, section 11). Each shaped uplink sends at most its rule's rate, with\nthe device's own control traffic (MQTT, its HTTPS calls) ahead of its streams, so commands\nstill get through while a stream fills the link. What each uplink has applied is in\nGetDeviceUplinks.",
+                "operationId": "GetUplinkShaping",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "GetUplinkShaping 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetUplinkShapingResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "DeviceStateUnavailable 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceStateUnavailableResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Replaces the device's uplink shaping rules (an AWS IoT command execution,\nhelios-net-shaping-set-v1, Helios's net.shaping.set). The device keeps them across restarts,\nin place of its `helios.toml` ones, until ResetUplinkShaping. An empty list shapes nothing.\nA delay threshold given here is kept with them; one left out means the device's\n`helios.toml` threshold (or its default). The answer comes once the device has saved them; it applies them within seconds, and\nGetDeviceUplinks shows the result. The device must be online: if it doesn't answer in time,\nthe call fails with DeviceUnreachable and nothing is changed.",
+                "operationId": "PutUplinkShaping",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PutUplinkShapingRequestContent"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PutUplinkShaping 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PutUplinkShapingResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "ShapingRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShapingRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/control/devices/{deviceId}/streams": {
             "get": {
                 "description": "Lists a device's streams, desired and reported.",
@@ -1204,6 +2169,253 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/streams/{streamId}/metrics": {
+            "get": {
+                "description": "Gets one metrics session of a stream (the latest by default) and, with `windows`, its\nwindows in order. `afterSeq` gives only the windows after that one, for a client that\nfollows a live session; `step` merges windows into buckets for a long one. A page holds at\nmost 500 windows or buckets.",
+                "operationId": "GetStreamMetrics",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "streamId",
+                        "in": "path",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "sessionId",
+                        "in": "query",
+                        "description": "The session; the stream's latest when absent.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "The session; the stream's latest when absent."
+                        }
+                    },
+                    {
+                        "name": "windows",
+                        "in": "query",
+                        "description": "Whether to include the session's windows.",
+                        "schema": {
+                            "type": "boolean",
+                            "description": "Whether to include the session's windows."
+                        }
+                    },
+                    {
+                        "name": "afterSeq",
+                        "in": "query",
+                        "description": "Only windows with a higher `seq`.",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Only windows with a higher `seq`."
+                        }
+                    },
+                    {
+                        "name": "step",
+                        "in": "query",
+                        "description": "Merges windows into buckets of this length. Absent: each window as sent.",
+                        "schema": {
+                            "$ref": "#/components/schemas/MetricsStep"
+                        }
+                    },
+                    {
+                        "name": "nextToken",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxResults",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 500,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "GetStreamMetrics 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetStreamMetricsResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "StreamSessionNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StreamSessionNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/streams/{streamId}/sessions": {
+            "get": {
+                "description": "Lists a stream's metrics sessions, newest first. Empty when the stream has none (it hasn't\nbeen live in the last 28 days, or its device's Helios predates the metrics).",
+                "operationId": "ListStreamSessions",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "streamId",
+                        "in": "path",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "nextToken",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxResults",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ListStreamSessions 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListStreamSessionsResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
                                 }
                             }
                         }
@@ -1956,6 +3168,12 @@
                     "selector"
                 ]
             },
+            "BitrateCapReason": {
+                "type": "string",
+                "enum": [
+                    "shaping"
+                ]
+            },
             "BitrateMode": {
                 "type": "string",
                 "enum": [
@@ -2034,6 +3252,42 @@
                     "selector"
                 ]
             },
+            "CameraNotFoundResponseContent": {
+                "type": "object",
+                "description": "The device has no camera with this ID.",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "CameraRefusalReason": {
+                "type": "string",
+                "description": "Why the device or the camera refused a camera command. Nothing changed.",
+                "enum": [
+                    "too_many",
+                    "invalid_address",
+                    "not_local",
+                    "no_answer",
+                    "camera_error",
+                    "unsupported"
+                ]
+            },
+            "CameraRefusedResponseContent": {
+                "type": "object",
+                "description": "The device or the camera refused a camera command, or the camera didn't answer.",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "$ref": "#/components/schemas/CameraRefusalReason"
+                    }
+                },
+                "required": [
+                    "reason"
+                ]
+            },
             "CameraSource": {
                 "type": "object",
                 "properties": {
@@ -2054,6 +3308,55 @@
                 },
                 "required": [
                     "video"
+                ]
+            },
+            "CameraSummary": {
+                "type": "object",
+                "description": "A camera the device controls.",
+                "properties": {
+                    "cameraId": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x1F\\x7F\\s]([^\\x00-\\x1F\\x7F]*[^\\x00-\\x1F\\x7F\\s])?$",
+                        "description": "A camera's name for people, as DeviceName: 1 to 64 characters, no control characters, and no\nspaces at either end."
+                    },
+                    "address": {
+                        "type": "string",
+                        "maxLength": 39,
+                        "minLength": 2,
+                        "pattern": "^[0-9A-Fa-f.:]+$",
+                        "description": "An IPv4 or IPv6 address, with no brackets, port, zone or host name. The device refuses one\nthat doesn't parse or isn't on a local network."
+                    },
+                    "port": {
+                        "type": "number",
+                        "maximum": 65535,
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "address",
+                    "cameraId",
+                    "port"
+                ]
+            },
+            "DeleteCameraResponseContent": {
+                "type": "object",
+                "properties": {
+                    "removed": {
+                        "type": "boolean",
+                        "description": "Whether the device had the camera."
+                    }
+                },
+                "required": [
+                    "removed"
                 ]
             },
             "DeleteDeviceNameResponseContent": {
@@ -2293,6 +3596,9 @@
                     },
                     "modules": {
                         "$ref": "#/components/schemas/ModuleStateMap"
+                    },
+                    "synology": {
+                        "$ref": "#/components/schemas/SynologySystem"
                     }
                 },
                 "required": [
@@ -2327,6 +3633,27 @@
                 },
                 "required": [
                     "uplinks"
+                ]
+            },
+            "GetStreamMetricsResponseContent": {
+                "type": "object",
+                "properties": {
+                    "session": {
+                        "$ref": "#/components/schemas/StreamSession"
+                    },
+                    "windows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MetricsWindowEntry"
+                        },
+                        "description": "Present when `windows` was asked for. Empty when the session's windows have expired\n(14 days) or none came after `afterSeq`."
+                    },
+                    "nextToken": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "session"
                 ]
             },
             "GetStreamResponseContent": {
@@ -2366,6 +3693,49 @@
                 },
                 "required": [
                     "stream"
+                ]
+            },
+            "GetUplinkShapingResponseContent": {
+                "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
+                "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
+                    "rules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShapingRule"
+                        },
+                        "maxItems": 16
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/ShapingSource"
+                    },
+                    "delayThresholdMs": {
+                        "type": "number",
+                        "maximum": 500,
+                        "minimum": 10,
+                        "description": "The delay threshold in force for automatic rules, ms (LLD 3, section 11.11.4).\nAbsent when the device's Helios doesn't report it."
+                    },
+                    "delayThresholdSource": {
+                        "$ref": "#/components/schemas/ShapingSource"
+                    },
+                    "reportedAt": {
+                        "type": "string",
+                        "description": "When the device last reported them.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "rules",
+                    "source"
                 ]
             },
             "GpsConfiguredReceiver": {
@@ -2509,6 +3879,19 @@
                     "unavailable"
                 ]
             },
+            "HomeCameraResponseContent": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "description": "When the camera acknowledged the command (recall, home) or finished it (save), by the\ndevice's clock.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "at"
+                ]
+            },
             "Input": {
                 "description": "Something a device can stream from.",
                 "oneOf": [
@@ -2570,6 +3953,35 @@
                         "type": "string"
                     }
                 }
+            },
+            "ListCamerasResponseContent": {
+                "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
+                "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
+                    "cameras": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CameraSummary"
+                        }
+                    },
+                    "reportedAt": {
+                        "type": "string",
+                        "description": "When the device last reported them.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "cameras"
+                ]
             },
             "ListDevicesResponseContent": {
                 "type": "object",
@@ -2641,6 +4053,23 @@
                     "profiles"
                 ]
             },
+            "ListStreamSessionsResponseContent": {
+                "type": "object",
+                "properties": {
+                    "sessions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StreamSession"
+                        }
+                    },
+                    "nextToken": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "sessions"
+                ]
+            },
             "ListStreamsResponseContent": {
                 "type": "object",
                 "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
@@ -2695,6 +4124,111 @@
                 },
                 "required": [
                     "networks"
+                ]
+            },
+            "MetricSummary": {
+                "type": "object",
+                "properties": {
+                    "avg": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "max": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "required": [
+                    "avg",
+                    "max"
+                ]
+            },
+            "MetricsOutputState": {
+                "type": "string",
+                "description": "An output's state (LLD 4, section 5.3). New states may be added.",
+                "enum": [
+                    "starting",
+                    "up",
+                    "degraded",
+                    "down",
+                    "no_uplinks"
+                ]
+            },
+            "MetricsStep": {
+                "type": "string",
+                "enum": [
+                    "10s",
+                    "1m",
+                    "5m"
+                ]
+            },
+            "MetricsTransport": {
+                "type": "string",
+                "description": "How an output sends: SRT, or SRTLA (bonded, through srtla_send).",
+                "enum": [
+                    "srt",
+                    "srtla"
+                ]
+            },
+            "MetricsWindowEntry": {
+                "type": "object",
+                "description": "One window as the device sent it, or with `step` a bucket of them: ranges merged (the\nlowest minimum, the highest maximum, averages weighted by samples) and counts added.",
+                "properties": {
+                    "seq": {
+                        "type": "number",
+                        "description": "The window's `seq`, or a bucket's first."
+                    },
+                    "windows": {
+                        "type": "number",
+                        "description": "Windows in it: 1 without `step`."
+                    },
+                    "start": {
+                        "type": "string",
+                        "description": "Timestamp serialized as an RFC 3339 string in UTC.",
+                        "format": "date-time"
+                    },
+                    "durationMs": {
+                        "type": "number"
+                    },
+                    "samples": {
+                        "type": "number"
+                    },
+                    "final": {
+                        "type": "boolean"
+                    },
+                    "encoder": {
+                        "$ref": "#/components/schemas/WindowEncoder"
+                    },
+                    "sourceKbps": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/MetricsOutputState"
+                    },
+                    "negotiatedLatencyMs": {
+                        "type": "number"
+                    },
+                    "activeLinks": {
+                        "$ref": "#/components/schemas/WindowLinkCount"
+                    },
+                    "totalLinks": {
+                        "type": "number"
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WindowLink"
+                        }
+                    }
+                },
+                "required": [
+                    "durationMs",
+                    "links",
+                    "samples",
+                    "seq",
+                    "start",
+                    "state",
+                    "windows"
                 ]
             },
             "ModuleStateMap": {
@@ -2825,6 +4359,97 @@
                     "sharesPublicAddressWith"
                 ]
             },
+            "PutCameraRequestContent": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x1F\\x7F\\s]([^\\x00-\\x1F\\x7F]*[^\\x00-\\x1F\\x7F\\s])?$",
+                        "description": "A name for people, for example \"Stage left\"."
+                    },
+                    "address": {
+                        "type": "string",
+                        "maxLength": 39,
+                        "minLength": 2,
+                        "pattern": "^[0-9A-Fa-f.:]+$",
+                        "description": "The camera's IP address on the device's LAN."
+                    },
+                    "port": {
+                        "type": "number",
+                        "default": 52381,
+                        "maximum": 65535,
+                        "minimum": 1,
+                        "description": "Its VISCA over IP port (UDP)."
+                    }
+                },
+                "required": [
+                    "address"
+                ]
+            },
+            "PutCameraResponseContent": {
+                "type": "object",
+                "properties": {
+                    "camera": {
+                        "$ref": "#/components/schemas/CameraSummary"
+                    }
+                },
+                "required": [
+                    "camera"
+                ]
+            },
+            "PutUplinkShapingRequestContent": {
+                "type": "object",
+                "properties": {
+                    "rules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShapingRule"
+                        },
+                        "maxItems": 16,
+                        "description": "In order: an uplink takes the first rule that matches it, and one that none matches\nisn't shaped."
+                    },
+                    "delayThresholdMs": {
+                        "type": "number",
+                        "maximum": 500,
+                        "minimum": 10,
+                        "description": "The delay threshold for automatic rules, ms. Left out: the device's `helios.toml`\none (or its default, 30)."
+                    }
+                },
+                "required": [
+                    "rules"
+                ]
+            },
+            "PutUplinkShapingResponseContent": {
+                "type": "object",
+                "properties": {
+                    "rules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShapingRule"
+                        },
+                        "maxItems": 16,
+                        "description": "The rules as the device saved them."
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/ShapingSource"
+                    },
+                    "delayThresholdMs": {
+                        "type": "number",
+                        "maximum": 500,
+                        "minimum": 10,
+                        "description": "The delay threshold now in force, ms. Absent from a device that doesn't report it."
+                    },
+                    "delayThresholdSource": {
+                        "$ref": "#/components/schemas/ShapingSource"
+                    }
+                },
+                "required": [
+                    "rules",
+                    "source"
+                ]
+            },
             "RateLimitedResponseContent": {
                 "type": "object",
                 "description": "Too many requests. Wait at least retryAfterSeconds before retrying.",
@@ -2858,6 +4483,19 @@
                 },
                 "required": [
                     "action",
+                    "at"
+                ]
+            },
+            "RecallCameraPresetResponseContent": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "description": "When the camera acknowledged the command (recall, home) or finished it (save), by the\ndevice's clock.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
                     "at"
                 ]
             },
@@ -2950,6 +4588,35 @@
                     "setting"
                 ]
             },
+            "ResetUplinkShapingResponseContent": {
+                "type": "object",
+                "properties": {
+                    "rules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShapingRule"
+                        },
+                        "maxItems": 16,
+                        "description": "The device's `helios.toml` rules, which now apply."
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/ShapingSource"
+                    },
+                    "delayThresholdMs": {
+                        "type": "number",
+                        "maximum": 500,
+                        "minimum": 10,
+                        "description": "The `helios.toml` delay threshold (or the default), ms. Absent from a device that\ndoesn't report it."
+                    },
+                    "delayThresholdSource": {
+                        "$ref": "#/components/schemas/ShapingSource"
+                    }
+                },
+                "required": [
+                    "rules",
+                    "source"
+                ]
+            },
             "RtmpIngestInput": {
                 "type": "object",
                 "description": "An RTMP ingest key: a camera publishes to it (push), and a stream reads it.",
@@ -3013,6 +4680,55 @@
                 },
                 "required": [
                     "key"
+                ]
+            },
+            "SaveCameraPresetResponseContent": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "description": "When the camera acknowledged the command (recall, home) or finished it (save), by the\ndevice's clock.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "at"
+                ]
+            },
+            "SessionLink": {
+                "type": "object",
+                "properties": {
+                    "interface": {
+                        "type": "string",
+                        "maxLength": 15,
+                        "minLength": 1
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "connectedSeconds": {
+                        "type": "number"
+                    },
+                    "weakSeconds": {
+                        "type": "number"
+                    },
+                    "rttMs": {
+                        "$ref": "#/components/schemas/MetricSummary"
+                    },
+                    "bitrateKbps": {
+                        "$ref": "#/components/schemas/MetricSummary"
+                    },
+                    "naks": {
+                        "type": "number"
+                    },
+                    "txBytes": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "connectedSeconds",
+                    "interface",
+                    "kind"
                 ]
             },
             "SetDeviceNameRequestContent": {
@@ -3124,6 +4840,120 @@
                     "network"
                 ]
             },
+            "ShapingAutoPhase": {
+                "type": "string",
+                "enum": [
+                    "fast_start",
+                    "tracking"
+                ]
+            },
+            "ShapingAutoSignal": {
+                "type": "string",
+                "enum": [
+                    "srtla",
+                    "none"
+                ]
+            },
+            "ShapingClassStats": {
+                "type": "object",
+                "description": "A traffic class's counters since the queue was set up.",
+                "properties": {
+                    "sentBytes": {
+                        "type": "number"
+                    },
+                    "backlogBytes": {
+                        "type": "number",
+                        "description": "Bytes waiting now. A backlog that stays in the stream class means the streams send more\nthan the rate."
+                    },
+                    "drops": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "backlogBytes",
+                    "drops",
+                    "sentBytes"
+                ]
+            },
+            "ShapingQueue": {
+                "type": "string",
+                "enum": [
+                    "cake",
+                    "htb"
+                ]
+            },
+            "ShapingRefusalReason": {
+                "type": "string",
+                "enum": [
+                    "unsupported",
+                    "invalid_rule"
+                ]
+            },
+            "ShapingRefusedResponseContent": {
+                "type": "object",
+                "description": "The device can't take uplink shaping rules: its Helios is older, or its net module isn't\nrunning, or it's older than a field the call uses (`unsupported`); or a rule's automatic\nfields don't fit together (`invalid_rule`).",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "$ref": "#/components/schemas/ShapingRefusalReason"
+                    }
+                },
+                "required": [
+                    "reason"
+                ]
+            },
+            "ShapingRule": {
+                "type": "object",
+                "description": "A rule. The device refuses one with startFromStream, minKbps or maxKbps but not auto, or whose\nbounds aren't minKbps <= rateKbps <= maxKbps; PutUplinkShaping then fails with\nShapingRefused (`invalid_rule`), and nothing is changed.",
+                "properties": {
+                    "match": {
+                        "type": "string",
+                        "maxLength": 15,
+                        "minLength": 1,
+                        "pattern": "^([A-Za-z0-9_.-]{1,15}|[A-Za-z0-9_.-]{0,14}\\*)$",
+                        "description": "An interface name (for example wwan0), or a prefix ending in `*` (enx*, or * for every\nuplink)."
+                    },
+                    "rateKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100,
+                        "description": "A fixed rule: the most the uplink sends, kbit/s, a little below its real upload rate so\nthe queue builds on the device rather than in the modem. An automatic rule: the rate it\nstarts from, or with startFromStream, the rate it starts from while no stream uses the\nuplink. Within minKbps and maxKbps."
+                    },
+                    "auto": {
+                        "type": "boolean",
+                        "description": "Whether the device sets the rate itself from the delay the uplink adds under load, as\nsrtla_send measures it (LLD 3, section 11.11). Absent: false, a fixed rate."
+                    },
+                    "startFromStream": {
+                        "type": "boolean",
+                        "description": "Automatic rules only: start from what the device's streams send over the uplink rather\nthan from rateKbps: their bitrate with their audio, divided by 0.85, the rate at which the\nencoder cap (bitrateCapKbps) leaves them their full bitrate. 3092 kbit/s for a 2500 kbit/s\nstream with 128 kbit/s of AAC. A `helios.toml` automatic rule with no rate is reported\nwith this set, and its minimum as rateKbps."
+                    },
+                    "minKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100,
+                        "description": "Automatic rules only: the lowest rate it sets, kbit/s. Absent: 500, or rateKbps if lower."
+                    },
+                    "maxKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100,
+                        "description": "Automatic rules only: the highest rate it sets, kbit/s, a safety bound. Absent: 100,000,\nor rateKbps if higher."
+                    }
+                },
+                "required": [
+                    "match",
+                    "rateKbps"
+                ]
+            },
+            "ShapingSource": {
+                "type": "string",
+                "enum": [
+                    "config",
+                    "control"
+                ]
+            },
             "Source": {
                 "description": "Where a stream's video comes from: one of the inputs the device reports (ListInputs).",
                 "oneOf": [
@@ -3193,6 +5023,15 @@
                     "shadowVersion",
                     "stream"
                 ]
+            },
+            "StateSecondsMap": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "number"
+                },
+                "propertyNames": {
+                    "type": "string"
+                }
             },
             "StopStreamRequestContent": {
                 "type": "object",
@@ -3394,6 +5233,13 @@
                         "type": "number",
                         "description": "An adaptive RTMP stream's ceiling from its camera's bitrate."
                     },
+                    "bitrateCapKbps": {
+                        "type": "number",
+                        "description": "A cap on the encoder's bitrate below bitrateKbps, kbps, while one applies: for an SRTLA\nstream whose uplinks all have shaping, 85% of their current rates less the stream's audio\n(128 kbit/s, none without audio), at least 100 (LLD 3, section 11.11.7). Absent once that\nis at or above bitrateKbps."
+                    },
+                    "bitrateCapReason": {
+                        "$ref": "#/components/schemas/BitrateCapReason"
+                    },
                     "sourceKbps": {
                         "type": "number",
                         "description": "The camera's video bitrate (RTMP), kbps."
@@ -3421,6 +5267,108 @@
                     "state"
                 ]
             },
+            "StreamSession": {
+                "type": "object",
+                "description": "A session's summary, kept up to date as its windows arrive.",
+                "properties": {
+                    "sessionId": {
+                        "type": "string",
+                        "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+                        "description": "A live session's ID: a ULID the device makes when the stream goes live."
+                    },
+                    "streamId": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "outputId": {
+                        "type": "string",
+                        "description": "The output's name in the device's `helios.toml`."
+                    },
+                    "transport": {
+                        "$ref": "#/components/schemas/MetricsTransport"
+                    },
+                    "startedAt": {
+                        "type": "string",
+                        "description": "When its first window started.",
+                        "format": "date-time"
+                    },
+                    "lastWindowAt": {
+                        "type": "string",
+                        "description": "When its latest window ended.",
+                        "format": "date-time"
+                    },
+                    "endedAt": {
+                        "type": "string",
+                        "description": "When it ended: its final window's end. Absent while it's live, or if the final window\nnever came (the device lost power or connection): `lastWindowAt` then is the last known.",
+                        "format": "date-time"
+                    },
+                    "windowsReceived": {
+                        "type": "number",
+                        "description": "Windows received, and windows missing (gaps in `seq` up to the latest)."
+                    },
+                    "windowsMissing": {
+                        "type": "number"
+                    },
+                    "windowsAvailable": {
+                        "type": "boolean",
+                        "description": "Whether its windows are still kept (14 days); the summary is kept 28."
+                    },
+                    "liveSeconds": {
+                        "type": "number",
+                        "description": "Seconds the windows received cover."
+                    },
+                    "encoderBitrateKbps": {
+                        "$ref": "#/components/schemas/MetricSummary"
+                    },
+                    "droppedFrames": {
+                        "type": "number"
+                    },
+                    "maxLinkRttMs": {
+                        "type": "number",
+                        "description": "The highest RTT any link had, ms.",
+                        "format": "double"
+                    },
+                    "totalNaks": {
+                        "type": "number"
+                    },
+                    "degradedLinkSeconds": {
+                        "type": "number",
+                        "description": "Seconds with fewer links connected than the output has."
+                    },
+                    "stateSeconds": {
+                        "$ref": "#/components/schemas/StateSecondsMap"
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SessionLink"
+                        },
+                        "description": "Each link seen during the session."
+                    }
+                },
+                "required": [
+                    "lastWindowAt",
+                    "links",
+                    "liveSeconds",
+                    "sessionId",
+                    "startedAt",
+                    "streamId",
+                    "windowsAvailable",
+                    "windowsMissing",
+                    "windowsReceived"
+                ]
+            },
+            "StreamSessionNotFoundResponseContent": {
+                "type": "object",
+                "description": "No metrics session matches: the stream has none in the last 28 days, or `sessionId` isn't\none of its sessions.",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
             "StreamState": {
                 "type": "string",
                 "description": "Where a stream is in its life (LLD 4, section 6.4).",
@@ -3431,6 +5379,48 @@
                     "live",
                     "reconnecting",
                     "failed"
+                ]
+            },
+            "SynologySystem": {
+                "type": "object",
+                "description": "A Synology NAS's system, as its Helios synology module last read it from DSM's own files\n(`/etc.defaults/VERSION`, `/etc.defaults/synoinfo.conf`). Helios reads it when it starts and\nevery hour, so a DSM update shows within the hour (or at once: DSM restarts packages when it\nupdates).\n\nThe shadow's reported state, snake_case: `{\"dsm\": {\"version\": \"7.2.2\", \"build\": 72806,\n\"update\": 11}, \"model\": \"DS220+\", \"platform\": \"geminilake\", \"read_at\": <RFC 3339>}`. A\nmember Helios couldn't read is left out; without `dsm.version` the shadow isn't reported.",
+                "properties": {
+                    "dsmVersion": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "description": "DSM's version, for example 7.2.2."
+                    },
+                    "dsmBuild": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "DSM's build number, for example 72806."
+                    },
+                    "dsmUpdate": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The update installed on that build (DSM's \"Update 11\"), 0 for none."
+                    },
+                    "model": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "description": "The model, for example DS220+."
+                    },
+                    "platform": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "description": "The platform (DSM's name for the board), for example geminilake or v1000."
+                    },
+                    "readAt": {
+                        "type": "string",
+                        "description": "When Helios last read it.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "dsmVersion"
                 ]
             },
             "TestPatternInput": {
@@ -3555,6 +5545,9 @@
                             "$ref": "#/components/schemas/UplinkBonding"
                         },
                         "description": "What each SRTLA bond on the device does with it, while the bond is running."
+                    },
+                    "shaping": {
+                        "$ref": "#/components/schemas/UplinkShaping"
                     }
                 },
                 "required": [
@@ -3593,6 +5586,93 @@
                 "enum": [
                     "bonded",
                     "standby"
+                ]
+            },
+            "UplinkShaping": {
+                "type": "object",
+                "description": "One uplink's shaping, as the device applied it.",
+                "properties": {
+                    "rateKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100,
+                        "description": "The rate applied now, kbit/s: the matching rule's, or for an automatic rule, the rate\nit has set."
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/UplinkShapingState"
+                    },
+                    "auto": {
+                        "$ref": "#/components/schemas/UplinkShapingAuto"
+                    },
+                    "queue": {
+                        "$ref": "#/components/schemas/ShapingQueue"
+                    },
+                    "control": {
+                        "$ref": "#/components/schemas/ShapingClassStats"
+                    },
+                    "stream": {
+                        "$ref": "#/components/schemas/ShapingClassStats"
+                    },
+                    "error": {
+                        "type": "string",
+                        "description": "Why it isn't applied, for people, when it failed."
+                    }
+                },
+                "required": [
+                    "rateKbps",
+                    "state"
+                ]
+            },
+            "UplinkShapingAuto": {
+                "type": "object",
+                "description": "An automatic uplink's controller, as the device last reported it (LLD 3, section 11.11).",
+                "properties": {
+                    "startKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100,
+                        "description": "The rate it started from, kbit/s."
+                    },
+                    "minKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100,
+                        "description": "The bounds in force, defaults filled in."
+                    },
+                    "maxKbps": {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "minimum": 100
+                    },
+                    "phase": {
+                        "$ref": "#/components/schemas/ShapingAutoPhase"
+                    },
+                    "signal": {
+                        "$ref": "#/components/schemas/ShapingAutoSignal"
+                    },
+                    "delayMs": {
+                        "type": "number",
+                        "description": "The delay beyond the device under load, ms (the round trip less its baseline and the\ndevice's own queue), when there is a signal."
+                    },
+                    "baselineMs": {
+                        "type": "number",
+                        "description": "The uplink's idle round trip to the ingest server, ms, when there is a signal."
+                    }
+                },
+                "required": [
+                    "maxKbps",
+                    "minKbps",
+                    "phase",
+                    "signal",
+                    "startKbps"
+                ]
+            },
+            "UplinkShapingState": {
+                "type": "string",
+                "enum": [
+                    "applied",
+                    "foreign_qdisc",
+                    "failed"
                 ]
             },
             "UplinkWifi": {
@@ -3726,6 +5806,133 @@
                 "enum": [
                     "open",
                     "personal"
+                ]
+            },
+            "WindowEncoder": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
+                    "fps": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "bitrateKbps": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "dropFrames": {
+                        "type": "number"
+                    },
+                    "dupFrames": {
+                        "type": "number"
+                    },
+                    "speed": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    }
+                },
+                "required": [
+                    "kind"
+                ]
+            },
+            "WindowLink": {
+                "type": "object",
+                "properties": {
+                    "interface": {
+                        "type": "string",
+                        "maxLength": 15,
+                        "minLength": 1
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "connectedSeconds": {
+                        "type": "number"
+                    },
+                    "weakSeconds": {
+                        "type": "number"
+                    },
+                    "timedOut": {
+                        "type": "number"
+                    },
+                    "rttMs": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "rttMinMs": {
+                        "type": "number"
+                    },
+                    "bitrateKbps": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "window": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "inFlight": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "naks": {
+                        "type": "number"
+                    },
+                    "ccLossPermille": {
+                        "$ref": "#/components/schemas/WindowRange"
+                    },
+                    "txBytes": {
+                        "type": "number"
+                    },
+                    "txDropped": {
+                        "type": "number"
+                    },
+                    "reset": {
+                        "type": "boolean",
+                        "description": "A counter went backwards in the window: the counts cover only the time since."
+                    },
+                    "wifiSignalDbm": {
+                        "type": "number"
+                    },
+                    "shapingRateKbps": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "connectedSeconds",
+                    "interface",
+                    "kind"
+                ]
+            },
+            "WindowLinkCount": {
+                "type": "object",
+                "properties": {
+                    "min": {
+                        "type": "number"
+                    },
+                    "max": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "max",
+                    "min"
+                ]
+            },
+            "WindowRange": {
+                "type": "object",
+                "properties": {
+                    "min": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "avg": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "max": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "required": [
+                    "avg",
+                    "max",
+                    "min"
                 ]
             }
         },

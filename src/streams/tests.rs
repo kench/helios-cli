@@ -504,3 +504,148 @@ async fn a_refused_change_lists_every_setting() {
         "sourceCeilingPercent"
     );
 }
+
+const SESSION: &str = "01MB0000000000000000000000";
+
+#[tokio::test]
+async fn lists_sessions_across_pages() {
+    let (endpoint, received) = server(vec![
+        (
+            200,
+            vec![],
+            json!({"sessions": [{"sessionId": SESSION}], "nextToken": "a+b/c="}).to_string(),
+        ),
+        (
+            200,
+            vec![],
+            json!({"sessions": [{"sessionId": "01MA0000000000000000000000"}]}).to_string(),
+        ),
+    ])
+    .await;
+    let client = client(&endpoint);
+    let command = Streams::Sessions {
+        device: DEVICE.into(),
+        stream: "main".into(),
+    };
+    let Output::Sessions(listed) = run(Some(&client), &command).await.unwrap() else {
+        panic!("not sessions");
+    };
+    assert_eq!(listed["sessions"].as_array().unwrap().len(), 2);
+    assert!(listed.get("nextToken").is_none(), "{listed}");
+    let targets: Vec<String> = received
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|request| request.target.clone())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            format!("/dev/v1/control/devices/{DEVICE}/streams/main/sessions?maxResults=100"),
+            format!(
+                "/dev/v1/control/devices/{DEVICE}/streams/main/sessions?maxResults=100&nextToken=a%2Bb%2Fc%3D"
+            ),
+        ]
+    );
+}
+
+fn metrics(device: &str, session: Option<&str>, windows: bool) -> Streams {
+    Streams::Metrics {
+        device: device.into(),
+        stream: "main".into(),
+        session: session.map(str::to_owned),
+        windows,
+        after_seq: windows.then_some(41),
+        step: windows.then(|| "1m".to_owned()),
+    }
+}
+
+#[tokio::test]
+async fn gets_metrics_and_every_page_of_windows() {
+    let session = json!({"sessionId": SESSION, "streamId": "main", "links": []});
+    let (endpoint, received) = server(vec![
+        (200, vec![], json!({"session": session}).to_string()),
+        (
+            200,
+            vec![],
+            json!({"session": session, "windows": [{"seq": 42}], "nextToken": "n"}).to_string(),
+        ),
+        (
+            200,
+            vec![],
+            json!({"session": session, "windows": [{"seq": 48}]}).to_string(),
+        ),
+    ])
+    .await;
+    let client = client(&endpoint);
+    let Output::Metrics(latest) = run(Some(&client), &metrics(DEVICE, None, false))
+        .await
+        .unwrap()
+    else {
+        panic!("not metrics");
+    };
+    assert_eq!(latest, json!({"session": session}), "no windows key");
+    let Output::Metrics(windows) = run(Some(&client), &metrics(DEVICE, Some(SESSION), true))
+        .await
+        .unwrap()
+    else {
+        panic!("not metrics");
+    };
+    assert_eq!(windows["windows"], json!([{"seq": 42}, {"seq": 48}]));
+    assert!(windows.get("nextToken").is_none());
+    let targets: Vec<String> = received
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|request| request.target.clone())
+        .collect();
+    let base = format!("/dev/v1/control/devices/{DEVICE}/streams/main/metrics");
+    let query = format!("sessionId={SESSION}&afterSeq=41&step=1m&windows=true&maxResults=500");
+    assert_eq!(
+        targets,
+        [
+            base.clone(),
+            format!("{base}?{query}"),
+            format!("{base}?{query}&nextToken=n"),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn checks_the_session_and_maps_a_missing_one_to_not_found() {
+    let (endpoint, received) = server(vec![(
+        404,
+        vec![("x-amzn-errortype", "StreamSessionNotFound")],
+        json!({"message": "No session."}).to_string(),
+    )])
+    .await;
+    let client = client(&endpoint);
+    for bad in [
+        "01mb0000000000000000000000",
+        "01MB000000000000000000000I",
+        "short",
+    ] {
+        let failure = run(Some(&client), &metrics(DEVICE, Some(bad), false))
+            .await
+            .unwrap_err();
+        assert_eq!(failure.exit_code(), 2, "{bad}");
+    }
+    let bad_stream = Streams::Sessions {
+        device: DEVICE.into(),
+        stream: "a/b".into(),
+    };
+    assert_eq!(
+        run(Some(&client), &bad_stream)
+            .await
+            .unwrap_err()
+            .exit_code(),
+        2
+    );
+    assert!(received.lock().unwrap().is_empty(), "nothing sent");
+    let failure = run(Some(&client), &metrics(DEVICE, None, false))
+        .await
+        .unwrap_err();
+    assert_eq!(failure.kind(), "StreamSessionNotFound");
+    assert_eq!(failure.exit_code(), 3);
+    assert!(run(None, &metrics(DEVICE, None, false)).await.is_err());
+}

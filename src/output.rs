@@ -27,6 +27,10 @@ pub enum Output {
     Uplinks(Value),
     /// RebootDevice's or PowerOffDevice's output: `{"action", "at"}`.
     Power(Value),
+    /// ListStreamSessions' output, every page: `{"sessions": [...]}`.
+    Sessions(Value),
+    /// GetStreamMetrics' output: `{"session", "windows"?}`, every page of windows.
+    Metrics(Value),
     /// Plain JSON either way (`schema`, `--dry-run`).
     Json(Value),
 }
@@ -47,6 +51,8 @@ impl Output {
             Self::Location(v) => Self::Location(hide(v)),
             Self::Uplinks(v) => Self::Uplinks(hide(v)),
             Self::Power(v) => Self::Power(hide(v)),
+            Self::Sessions(v) => Self::Sessions(hide(v)),
+            Self::Metrics(v) => Self::Metrics(hide(v)),
             Self::Json(v) => Self::Json(hide(v)),
         }
     }
@@ -66,6 +72,8 @@ impl Output {
                 | Self::Location(value)
                 | Self::Uplinks(value)
                 | Self::Power(value)
+                | Self::Sessions(value)
+                | Self::Metrics(value)
                 | Self::Json(value),
                 true,
             )
@@ -82,6 +90,8 @@ impl Output {
             (Self::Location(value), false) => offline(value, location(value)),
             (Self::Uplinks(value), false) => offline(value, uplinks(value)),
             (Self::Power(value), false) => power(value),
+            (Self::Sessions(value), false) => sessions(value),
+            (Self::Metrics(value), false) => metrics(value),
         }
     }
 }
@@ -449,6 +459,246 @@ fn stream(stream: &Value) -> String {
         );
     }
     out.trim_end().to_owned()
+}
+
+/// A figure as people read it: whole numbers without decimals, others to one place.
+fn number(value: &Value) -> String {
+    match value {
+        Value::Number(n) if n.is_f64() => match n.as_f64() {
+            Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}"),
+            Some(f) => format!("{f:.1}"),
+            None => n.to_string(),
+        },
+        other => text(other),
+    }
+}
+
+/// `{"avg", "max"}` (or with `min`) as `min/avg/max`, `-` when absent.
+fn range(value: &Value) -> String {
+    if !value.is_object() {
+        return "-".into();
+    }
+    ["min", "avg", "max"]
+        .iter()
+        .filter(|key| !value[**key].is_null())
+        .map(|key| number(&value[*key]))
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// Seconds as `1h02m03s`, `2m03s` or `3s`.
+fn duration(value: &Value) -> String {
+    let Some(seconds) = value.as_u64() else {
+        return text(value);
+    };
+    let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if h > 0 {
+        format!("{h}h{m:02}m{s:02}s")
+    } else if m > 0 {
+        format!("{m}m{s:02}s")
+    } else {
+        format!("{s}s")
+    }
+}
+
+#[allow(clippy::cast_precision_loss)] // bytes to a rounded figure for people
+fn megabytes(value: &Value) -> String {
+    value.as_u64().map_or_else(
+        || "-".into(),
+        |bytes| format!("{:.1} MB", bytes as f64 / 1e6),
+    )
+}
+
+fn sessions(value: &Value) -> String {
+    let rows = rows(value, "sessions", |session| {
+        [
+            text(&session["sessionId"]),
+            text(&session["startedAt"]),
+            text(&session["endedAt"]),
+            text(&session["outputId"]),
+            duration(&session["liveSeconds"]),
+            text(&session["windowsReceived"]),
+            text(&session["windowsMissing"]),
+            range(&session["encoderBitrateKbps"]),
+        ]
+    });
+    table(
+        [
+            "SESSION", "STARTED", "ENDED", "OUTPUT", "LIVE", "WINDOWS", "MISSING", "KBPS",
+        ],
+        &rows,
+        "no sessions in the last 28 days",
+    )
+}
+
+fn metrics(value: &Value) -> String {
+    let session = &value["session"];
+    let mut out = String::new();
+    let mut line = |label: &str, value: String| {
+        let _ = writeln!(out, "{label:12} {value}");
+    };
+    line(
+        "Session",
+        match session["endedAt"].as_str() {
+            Some(ended) => format!("{} (ended {ended})", text(&session["sessionId"])),
+            None => format!("{} (no final window yet)", text(&session["sessionId"])),
+        },
+    );
+    let mut stream = text(&session["streamId"]);
+    if let Some(output) = session["outputId"].as_str() {
+        let _ = write!(stream, ", output {output}");
+        if let Some(transport) = session["transport"].as_str() {
+            let _ = write!(stream, " ({transport})");
+        }
+    }
+    line("Stream", stream);
+    line("Started", text(&session["startedAt"]));
+    line("Last window", text(&session["lastWindowAt"]));
+    let mut windows = format!(
+        "{} received, {} missing",
+        text(&session["windowsReceived"]),
+        text(&session["windowsMissing"])
+    );
+    if session["windowsAvailable"] == false {
+        windows.push_str(" (expired: summary only)");
+    }
+    line("Windows", windows);
+    line("Live", duration(&session["liveSeconds"]));
+    if session["encoderBitrateKbps"].is_object() {
+        line(
+            "Bitrate",
+            format!(
+                "{} avg, {} max kbit/s",
+                number(&session["encoderBitrateKbps"]["avg"]),
+                number(&session["encoderBitrateKbps"]["max"])
+            ),
+        );
+    }
+    if !session["droppedFrames"].is_null() {
+        line(
+            "Dropped",
+            format!("{} frames", text(&session["droppedFrames"])),
+        );
+    }
+    if !session["maxLinkRttMs"].is_null() {
+        line(
+            "Link RTT",
+            format!("{} ms max", number(&session["maxLinkRttMs"])),
+        );
+    }
+    if !session["totalNaks"].is_null() {
+        line("NAKs", text(&session["totalNaks"]));
+    }
+    if !session["degradedLinkSeconds"].is_null() {
+        line("Fewer links", duration(&session["degradedLinkSeconds"]));
+    }
+    if let Some(states) = session["stateSeconds"]
+        .as_object()
+        .filter(|s| !s.is_empty())
+    {
+        let each: Vec<String> = states
+            .iter()
+            .map(|(state, seconds)| format!("{state} {}", duration(seconds)))
+            .collect();
+        line("States", each.join(", "));
+    }
+    let links = rows(session, "links", |link| {
+        [
+            text(&link["interface"]),
+            text(&link["kind"]),
+            duration(&link["connectedSeconds"]),
+            duration(&link["weakSeconds"]),
+            range(&link["rttMs"]),
+            range(&link["bitrateKbps"]),
+            text(&link["naks"]),
+            megabytes(&link["txBytes"]),
+        ]
+    });
+    let mut out = format!(
+        "{}\n\n{}",
+        out.trim_end(),
+        table(
+            [
+                "LINK",
+                "KIND",
+                "CONNECTED",
+                "WEAK",
+                "RTT MS AVG/MAX",
+                "KBPS AVG/MAX",
+                "NAKS",
+                "SENT",
+            ],
+            &links,
+            "no links",
+        )
+    );
+    if value["windows"].is_array() {
+        let windows = rows(value, "windows", window);
+        let _ = write!(
+            out,
+            "\n\n{}",
+            table(
+                [
+                    "SEQ",
+                    "START",
+                    "WINDOWS",
+                    "STATE",
+                    "KBPS MIN/AVG/MAX",
+                    "FPS AVG",
+                    "LINKS",
+                    "RTT MS MAX",
+                    "NAKS",
+                    "DROPPED",
+                ],
+                &windows,
+                "no windows: expired, or none after --after-seq",
+            )
+        );
+    }
+    out
+}
+
+/// One window (or bucket) as a row: the highest RTT and the NAKs across its links.
+fn window(window: &Value) -> [String; 10] {
+    let links = window["links"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let rtt = links
+        .iter()
+        .filter_map(|link| link["rttMs"]["max"].as_f64())
+        .reduce(f64::max);
+    let naks: u64 = links.iter().filter_map(|link| link["naks"].as_u64()).sum();
+    let active = &window["activeLinks"];
+    let count = match (active["min"].as_u64(), active["max"].as_u64()) {
+        (Some(min), Some(max)) if min == max => min.to_string(),
+        (Some(min), Some(max)) => format!("{min}-{max}"),
+        _ => "-".into(),
+    };
+    let count = match window["totalLinks"].as_u64() {
+        Some(total) => format!("{count}/{total}"),
+        None => count,
+    };
+    [
+        text(&window["seq"]),
+        text(&window["start"]),
+        text(&window["windows"]),
+        if window["final"] == true {
+            format!("{} (final)", text(&window["state"]))
+        } else {
+            text(&window["state"])
+        },
+        range(&window["encoder"]["bitrateKbps"]),
+        number(&window["encoder"]["fps"]["avg"]),
+        count,
+        rtt.map_or_else(|| "-".into(), |rtt| number(&Value::from(rtt))),
+        if links.is_empty() {
+            "-".into()
+        } else {
+            naks.to_string()
+        },
+        text(&window["encoder"]["dropFrames"]),
+    ]
 }
 
 fn location(value: &Value) -> String {
@@ -851,6 +1101,100 @@ mod tests {
             Output::Uplinks(json!({"uplinks": []}))
                 .render(false)
                 .ends_with("(no interfaces)")
+        );
+    }
+
+    #[test]
+    fn summarizes_sessions_and_metrics() {
+        let session = json!({
+            "sessionId": "01MB0000000000000000000000", "streamId": "pocket",
+            "outputId": "kenley", "transport": "srtla",
+            "startedAt": "2026-12-28T20:00:00Z", "lastWindowAt": "2026-12-28T21:00:10Z",
+            "windowsReceived": 359, "windowsMissing": 2, "windowsAvailable": true,
+            "liveSeconds": 3725, "encoderBitrateKbps": {"avg": 6010.4, "max": 6400.0},
+            "droppedFrames": 3, "maxLinkRttMs": 120.0, "totalNaks": 7,
+            "degradedLinkSeconds": 10, "stateSeconds": {"up": 3715, "degraded": 10},
+            "links": [{"interface": "wlan0", "kind": "wifi", "connectedSeconds": 3725,
+                       "weakSeconds": 0, "rttMs": {"avg": 45.0, "max": 120.0},
+                       "bitrateKbps": {"avg": 3000.0, "max": 3600.0}, "naks": 7,
+                       "txBytes": 1_396_875_000_u64}],
+        });
+        let summary = Output::Metrics(json!({"session": session})).render(false);
+        assert_eq!(
+            summary,
+            "Session      01MB0000000000000000000000 (no final window yet)\n\
+             Stream       pocket, output kenley (srtla)\n\
+             Started      2026-12-28T20:00:00Z\n\
+             Last window  2026-12-28T21:00:10Z\n\
+             Windows      359 received, 2 missing\n\
+             Live         1h02m05s\n\
+             Bitrate      6010.4 avg, 6400 max kbit/s\n\
+             Dropped      3 frames\n\
+             Link RTT     120 ms max\n\
+             NAKs         7\n\
+             Fewer links  10s\n\
+             States       degraded 10s, up 1h01m55s\n\
+             \n\
+             LINK   KIND  CONNECTED  WEAK  RTT MS AVG/MAX  KBPS AVG/MAX  NAKS  SENT\n\
+             wlan0  wifi  1h02m05s   0s    45/120          3000/3600     7     1396.9 MB"
+        );
+        let with_windows = Output::Metrics(json!({
+            "session": {"sessionId": "01MB0000000000000000000000", "streamId": "pocket",
+                        "endedAt": "2026-12-28T21:00:10Z", "windowsAvailable": false,
+                        "windowsReceived": 1, "windowsMissing": 0, "links": []},
+            "windows": [
+                {"seq": 0, "windows": 6, "start": "2026-12-28T20:00:00Z", "state": "up",
+                 "encoder": {"kind": "ffmpeg", "bitrateKbps": {"min": 5800.0, "avg": 6010.0,
+                             "max": 6400.0}, "fps": {"min": 29.8, "avg": 29.95, "max": 30.1},
+                             "dropFrames": 0},
+                 "activeLinks": {"min": 1, "max": 2}, "totalLinks": 2,
+                 "links": [{"interface": "wlan0", "rttMs": {"max": 80.0}, "naks": 2},
+                           {"interface": "usb0", "rttMs": {"max": 120.5}, "naks": 1}]},
+                {"seq": 6, "windows": 1, "start": "2026-12-28T20:01:00Z", "state": "down",
+                 "final": true, "links": []},
+            ],
+        }))
+        .render(false);
+        assert!(
+            with_windows.starts_with(
+                "Session      01MB0000000000000000000000 (ended 2026-12-28T21:00:10Z)\n"
+            )
+        );
+        assert!(
+            with_windows.contains("Windows      1 received, 0 missing (expired: summary only)"),
+            "{with_windows}"
+        );
+        let lines: Vec<&str> = with_windows.lines().collect();
+        assert_eq!(
+            lines[lines.len() - 3..],
+            [
+                "SEQ  START                 WINDOWS  STATE         KBPS MIN/AVG/MAX  FPS AVG  LINKS  RTT MS MAX  NAKS  DROPPED",
+                "0    2026-12-28T20:00:00Z  6        up            5800/6010/6400    29.9     1-2/2  120.5       3     0",
+                "6    2026-12-28T20:01:00Z  1        down (final)  -                 -        -      -           -     -",
+            ],
+            "{with_windows}"
+        );
+        let none = Output::Metrics(json!({"session": {"links": []}, "windows": []})).render(false);
+        assert!(
+            none.ends_with("(no windows: expired, or none after --after-seq)"),
+            "{none}"
+        );
+
+        let sessions = Output::Sessions(json!({"sessions": [session]})).render(false);
+        assert_eq!(
+            sessions,
+            "SESSION                     STARTED               ENDED  OUTPUT  LIVE      WINDOWS  MISSING  KBPS\n\
+             01MB0000000000000000000000  2026-12-28T20:00:00Z  -      kenley  1h02m05s  359      2        6010.4/6400"
+        );
+        assert!(
+            Output::Sessions(json!({"sessions": []}))
+                .render(false)
+                .ends_with("(no sessions in the last 28 days)")
+        );
+        let json = Output::Sessions(json!({"sessions": []})).render(true);
+        assert_eq!(
+            serde_json::from_str::<Value>(&json).unwrap(),
+            json!({"sessions": []})
         );
     }
 

@@ -1,6 +1,6 @@
 ---
 name: heliosctl
-description: Operate Helios streaming devices (Orange Pi and Raspberry Pi transcoders and relays, PROXmobil3 scanners) through the Helios Control API with the heliosctl command-line tool. Use when asked to check a Helios device, list or inspect its streams, start or stop a stream, change a stream's source, profile, bitrate or destination, look at a device's cameras and inputs or encoding profiles, or add, list or remove its Wi-Fi networks.
+description: Operate Helios streaming devices (Orange Pi and Raspberry Pi transcoders and relays, PROXmobil3 scanners) through the Helios Control API with the heliosctl command-line tool. Use when asked to check a Helios device, list or inspect its streams, start or stop a stream, check how a stream did (its bitrate, dropped frames and link metrics over a live run), change a stream's source, profile, bitrate or destination, look at a device's cameras and inputs or encoding profiles, or add, list or remove its Wi-Fi networks.
 ---
 
 # Operating Helios devices with heliosctl
@@ -108,6 +108,10 @@ Common tasks:
 - Restart a device the user asked to restart:
   `heliosctl --json devices reboot <device> --yes`. Exit 4 with `liveStreams` means streams are
   live: tell the user which, and add `--force` only if they say so.
+- How did a stream do: `heliosctl --json streams metrics <device> <stream>` (the latest live
+  run's summary: bitrate, dropped frames, link RTT and NAKs, time degraded), `streams sessions`
+  for earlier runs, `--windows --step 1m` for the run over time. These come from the cloud, so
+  they work while the device is offline; a session without `endedAt` is live or lost contact.
 - Where is it: `heliosctl --json location <device>`. With no current fix, say so and give
   `lastFix` with its time (how old it is), not as if it were current.
 - Which connections is it using: `heliosctl --json uplinks <device>`. Each uplink's `bonding`

@@ -1,4 +1,5 @@
-//! `heliosctl streams`: list, get, start, stop, update and set-destination (HLD 7.3.4.1).
+//! `heliosctl streams`: list, get, start, stop, update and set-destination (HLD 7.3.4.1), and
+//! the cloud's metrics of each live run (sessions and metrics; LLD 15).
 //!
 //! Changes carry a client token, so they're retried safely; `--dry-run` checks the input with
 //! the service's rules and prints the request without sending it. A device on Helios 0.16.0 or
@@ -34,6 +35,38 @@ pub enum Streams {
         device: String,
         /// The stream's name.
         stream: String,
+    },
+    /// A stream's metrics sessions, newest first: one per time it went live, kept 28 days.
+    ///
+    /// From the cloud's store, not the device: it answers while the device is offline.
+    Sessions {
+        /// A device ID (d-…) or thing name (t-…).
+        device: String,
+        /// The stream's name.
+        stream: String,
+    },
+    /// A stream's metrics: a session's summary (the latest by default) and, with --windows,
+    /// its windows (normally 10 s each, kept 14 days).
+    ///
+    /// From the cloud's store, not the device: it answers while the device is offline. Exit 3
+    /// (`StreamSessionNotFound`) when the stream has no session in the last 28 days.
+    Metrics {
+        /// A device ID (d-…) or thing name (t-…).
+        device: String,
+        /// The stream's name.
+        stream: String,
+        /// The session's ID (from `streams sessions`) [default: the latest].
+        #[arg(long, value_name = "ID")]
+        session: Option<String>,
+        /// Also print the session's windows, in order.
+        #[arg(long)]
+        windows: bool,
+        /// Only the windows after this sequence number (to follow a live session).
+        #[arg(long, value_name = "SEQ", requires = "windows")]
+        after_seq: Option<u64>,
+        /// Merge the windows into buckets of 10s, 1m or 5m (for a long session).
+        #[arg(long, value_parser = ["10s", "1m", "5m"], requires = "windows")]
+        step: Option<String>,
     },
     /// Start a stream (desired state live).
     Start(Target),
@@ -130,6 +163,47 @@ pub async fn run(client: Option<&Client>, command: &Streams) -> Result<Output, F
             let id = device_id(client, device).await?;
             Ok(Output::Stream(get(client, &id, stream).await?))
         }
+        Streams::Sessions { device, stream } => {
+            check_name("stream", stream)?;
+            let client = need()?;
+            let id = device_id(client, device).await?;
+            let path = format!("{}/sessions", stream_path(&id, stream));
+            let listed = all_pages(client, &path, Vec::new(), "sessions", "100").await?;
+            Ok(Output::Sessions(listed))
+        }
+        Streams::Metrics {
+            device,
+            stream,
+            session,
+            windows,
+            after_seq,
+            step,
+        } => {
+            check_name("stream", stream)?;
+            let mut query = Vec::new();
+            if let Some(session) = session {
+                check_session(session)?;
+                query.push(("sessionId", session.clone()));
+            }
+            if let Some(after) = after_seq {
+                query.push(("afterSeq", after.to_string()));
+            }
+            if let Some(step) = step {
+                query.push(("step", step.clone()));
+            }
+            let client = need()?;
+            let id = device_id(client, device).await?;
+            let path = format!("{}/metrics", stream_path(&id, stream));
+            let metrics = if *windows {
+                query.push(("windows", "true".to_owned()));
+                all_pages(client, &path, query, "windows", "500").await?
+            } else {
+                let query: Vec<(&str, &str)> =
+                    query.iter().map(|(k, v)| (*k, v.as_str())).collect();
+                client.call(Method::Get, &path, &query, None, true).await?
+            };
+            Ok(Output::Metrics(metrics))
+        }
         Streams::Start(target) => change(client, target, Method::Post, "/start", json!({})).await,
         Streams::Stop(target) => change(client, target, Method::Post, "/stop", json!({})).await,
         Streams::Update {
@@ -224,13 +298,72 @@ fn read_url(path: &PathBuf) -> Result<String, Failure> {
     Ok(url)
 }
 
-async fn get(client: &Client, id: &str, stream: &str) -> Result<Value, Failure> {
-    let path = format!(
+fn stream_path(id: &str, stream: &str) -> String {
+    format!(
         "/v1/control/devices/{}/streams/{}",
         segment(id),
         segment(stream)
-    );
-    client.call(Method::Get, &path, &[], None, true).await
+    )
+}
+
+async fn get(client: &Client, id: &str, stream: &str) -> Result<Value, Failure> {
+    client
+        .call(Method::Get, &stream_path(id, stream), &[], None, true)
+        .await
+}
+
+/// GET `path` with `query`, following `nextToken`: the first page, with every page's `items`
+/// and no `nextToken`.
+async fn all_pages(
+    client: &Client,
+    path: &str,
+    query: Vec<(&str, String)>,
+    items: &str,
+    page_size: &str,
+) -> Result<Value, Failure> {
+    let mut first: Option<Value> = None;
+    let mut gathered = Vec::new();
+    let mut token: Option<String> = None;
+    loop {
+        let mut pairs: Vec<(&str, &str)> = query.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        pairs.push(("maxResults", page_size));
+        if let Some(token) = &token {
+            pairs.push(("nextToken", token));
+        }
+        let page = client.call(Method::Get, path, &pairs, None, true).await?;
+        gathered.extend(page[items].as_array().cloned().unwrap_or_default());
+        let next = page["nextToken"]
+            .as_str()
+            .filter(|next| !next.is_empty())
+            .map(str::to_owned);
+        first.get_or_insert(page);
+        match next {
+            Some(next) => token = Some(next),
+            None => break,
+        }
+    }
+    let mut document = first.unwrap_or_else(|| json!({}));
+    if let Some(map) = document.as_object_mut() {
+        map.remove("nextToken");
+        map.insert(items.to_owned(), Value::Array(gathered));
+    }
+    Ok(document)
+}
+
+/// A metrics session's ID: a ULID (26 of `0-9A-HJKMNP-TV-Z`).
+fn check_session(session: &str) -> Result<(), Failure> {
+    let ok = session.len() == 26
+        && session.bytes().all(|b| {
+            b.is_ascii_digit()
+                || (b.is_ascii_uppercase() && !matches!(b, b'I' | b'L' | b'O' | b'U'))
+        });
+    if ok {
+        Ok(())
+    } else {
+        Err(Failure::Invalid(format!(
+            "--session {session:?}: a session ID is 26 characters (a ULID), as `streams sessions` shows"
+        )))
+    }
 }
 
 /// Sends a change (or, with `--dry-run`, prints it), then waits if asked.

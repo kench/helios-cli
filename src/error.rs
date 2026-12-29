@@ -11,7 +11,7 @@ pub mod exit {
     pub const OTHER: u8 = 1;
     /// Invalid input: usage errors, `ValidationException`, `InvalidDestination`, `--dry-run`.
     pub const INVALID: u8 = 2;
-    /// Not found: `DeviceNotFound`, `StreamNotFound`.
+    /// Not found: `DeviceNotFound`, `StreamNotFound`, `StreamSessionNotFound`.
     pub const NOT_FOUND: u8 = 3;
     /// Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`,
     /// `DevicePowerRefused`, or the device's `rejected`.
@@ -102,7 +102,7 @@ impl Failure {
             Self::Other(_) => exit::OTHER,
             Self::Api { status, kind, .. } => match kind.as_str() {
                 "ValidationException" | "InvalidDestination" => exit::INVALID,
-                "DeviceNotFound" | "StreamNotFound" => exit::NOT_FOUND,
+                "DeviceNotFound" | "StreamNotFound" | "StreamSessionNotFound" => exit::NOT_FOUND,
                 "SettingUnavailable"
                 | "StreamChangeRefused"
                 | "WifiNetworkRefused"
@@ -175,6 +175,7 @@ mod tests {
             (api(400, "InvalidDestination"), 2),
             (api(404, "DeviceNotFound"), 3),
             (api(404, "StreamNotFound"), 3),
+            (api(404, "StreamSessionNotFound"), 3),
             (api(409, "SettingUnavailable"), 4),
             (api(409, "WifiNetworkRefused"), 4),
             (api(409, "DevicePowerRefused"), 4),

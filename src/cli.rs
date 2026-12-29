@@ -51,7 +51,7 @@ pub enum Command {
     /// Devices in the bootstrap service.
     #[command(subcommand)]
     Devices(Devices),
-    /// A device's streams: list, get, start, stop, update, set-destination.
+    /// A device's streams: list, get, start, stop, update, set-destination; sessions and metrics.
     #[command(subcommand)]
     Streams(crate::streams::Streams),
     /// What a device can stream from.
@@ -225,7 +225,10 @@ fn offline(command: &crate::streams::Streams) -> bool {
     let target = match command {
         Streams::Start(target) | Streams::Stop(target) => target,
         Streams::Update { target, .. } | Streams::SetDestination { target, .. } => target,
-        Streams::List { .. } | Streams::Get { .. } => return false,
+        Streams::List { .. }
+        | Streams::Get { .. }
+        | Streams::Sessions { .. }
+        | Streams::Metrics { .. } => return false,
     };
     target.dry_run && target.device.starts_with("d-")
 }

@@ -40,6 +40,7 @@ sbom.cdx.json   the CycloneDX SBOM, from .github/scripts/sbom.sh (checked by sbo
 - SBOM: `sbom.cdx.json` (CycloneDX) lists heliosctl and every crate it depends on, for all
   features and targets. A PR that changes `Cargo.lock` or `Cargo.toml` (a version bump too)
   regenerates it with `.github/scripts/sbom.sh` (needs `cargo-cyclonedx` at the version in
-  `sbom.yml`, and `jq`); the SBOM workflow fails otherwise.
+  `sbom.yml`, and `jq`); the SBOM workflow fails otherwise. On
+  Dependabot PRs the workflow commits it itself.
 - Don't push tags or change repository settings without the owner's OK; an OK for a release
   covers that one tag.

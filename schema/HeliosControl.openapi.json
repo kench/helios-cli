@@ -3,7 +3,7 @@
     "info": {
         "title": "Helios Control API",
         "version": "2026-11-21",
-        "description": "Control API for operators and agents: see devices and their streams, and start, stop and\nadjust the streams (HLD section 7.3). Served by the bootstrap service's REST API under\n/v1/control. Authenticated with AWS IAM (SigV4, API Gateway): callers assume helios-operator.\n\nChanges are commands to the device (HeliosDeviceCommands; the page \"Helios - State\nManagement: Tenets and Practices\"): the device must be online, applies a change whole or not\nat all, and answers within seconds, so a change's response shows the stream as it is after\nit. A device that doesn't answer gives DeviceUnreachable; a refusal gives StreamChangeRefused\nwith every reason. Nothing is queued for later. Devices whose Helios predates the stream\ncommands still get changes as the `stream` shadow's desired state, applied when they can,\nwith `pending` until they report them. The device is the final judge of every value. The\ncloud never sends ffmpeg arguments or pipelines; profiles and the streams themselves are\ndefined on the device."
+        "description": "Control API for operators and agents: see devices and their streams, and start, stop and\nadjust the streams (HLD section 7.3). Served by the bootstrap service's REST API under\n/v1/control. Authenticated with AWS IAM (SigV4, API Gateway): callers assume helios-operator.\n\nBrowsers call the same operations with access tokens from the identity provider instead\n(Helios LLD 16). A token's caller may use a device when one of their teams has the level the\noperation needs on it (SetDeviceAccess in the admin API): `read` for reads, `write` for\nchanges. A device they can't read is DeviceNotFound, so its existence isn't confirmed;\none they can read but not change is AccessDenied. ListDevices lists only the devices they\ncan read, so a page may hold fewer than maxResults. IAM callers may use every device.\n\nChanges are commands to the device (HeliosDeviceCommands; the page \"Helios - State\nManagement: Tenets and Practices\"): the device must be online, applies a change whole or not\nat all, and answers within seconds, so a change's response shows the stream as it is after\nit. A device that doesn't answer gives DeviceUnreachable; a refusal gives StreamChangeRefused\nwith every reason. Nothing is queued for later. Devices whose Helios predates the stream\ncommands still get changes as the `stream` shadow's desired state, applied when they can,\nwith `pending` until they report them. The device is the final judge of every value. The\ncloud never sends ffmpeg arguments or pipelines; profiles and the streams themselves are\ndefined on the device."
     },
     "paths": {
         "/v1/control/devices": {
@@ -45,6 +45,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -113,6 +123,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -191,6 +211,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -292,6 +322,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -415,6 +455,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -522,6 +572,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -649,6 +709,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "CameraNotFound 404 response",
                         "content": {
@@ -772,6 +842,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "CameraNotFound 404 response",
                         "content": {
@@ -870,6 +950,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -958,6 +1048,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -974,6 +1074,132 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DeviceStateUnavailableResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/control/devices/{deviceId}/locations": {
+            "get": {
+                "description": "Lists a device's past fixes, newest first, from its last 30 days. Empty when it has none in\nthe range (no fix, no gps module, or nothing reported since the history began).\n\n**These are the device's exact positions**, as GetDeviceLocation's are: anyone allowed to\nread the device can see where it was. Keep positions out of logs, tickets and anything\nshared.",
+                "operationId": "ListDeviceLocations",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "startTime",
+                        "in": "query",
+                        "description": "Only fixes at or after this time. Absent: 30 days ago.",
+                        "schema": {
+                            "type": "string",
+                            "description": "Only fixes at or after this time. Absent: 30 days ago.",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "endTime",
+                        "in": "query",
+                        "description": "Only fixes before this time. Absent: now. Must be after `startTime`\n(ValidationException otherwise).",
+                        "schema": {
+                            "type": "string",
+                            "description": "Only fixes before this time. Absent: now. Must be after `startTime`\n(ValidationException otherwise).",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "nextToken",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxResults",
+                        "in": "query",
+                        "description": "At most this many fixes in a page; 100 when absent.",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 500,
+                            "minimum": 1,
+                            "description": "At most this many fixes in a page; 100 when absent."
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ListDeviceLocations 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListDeviceLocationsResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
                                 }
                             }
                         }
@@ -1042,6 +1268,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -1132,6 +1368,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -1215,6 +1461,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -1317,6 +1573,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -1410,6 +1676,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -1512,6 +1788,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -1604,6 +1890,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -1704,6 +2000,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -1798,6 +2104,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -1901,6 +2217,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "StreamNotFound 404 response",
                         "content": {
@@ -1993,6 +2319,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -2112,6 +2448,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -2278,6 +2624,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "StreamSessionNotFound 404 response",
                         "content": {
@@ -2383,6 +2739,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -2477,6 +2843,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -2576,6 +2952,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -2688,6 +3074,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "StreamNotFound 404 response",
                         "content": {
@@ -2781,6 +3177,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -2885,6 +3291,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -2977,6 +3393,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
                                 }
                             }
                         }
@@ -3077,6 +3503,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "DeviceNotFound 404 response",
                         "content": {
@@ -3140,6 +3576,15 @@
     },
     "components": {
         "schemas": {
+            "AccessDeniedResponseContent": {
+                "type": "object",
+                "description": "The caller's teams may read this device but not change it.",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
             "AudioInput": {
                 "type": "object",
                 "description": "An audio-only capture device (a USB microphone), which a camera source can pair with.",
@@ -3389,6 +3834,32 @@
                     "stopped"
                 ]
             },
+            "DeviceLocationRecord": {
+                "type": "object",
+                "description": "One position the device reported, or the cloud found from its scan.",
+                "properties": {
+                    "fix": {
+                        "$ref": "#/components/schemas/GpsFix"
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/LocationSource"
+                    },
+                    "satellitesUsed": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Satellites used in the fix, when the device reported them."
+                    },
+                    "receivedAt": {
+                        "type": "string",
+                        "description": "When AWS IoT received the report (for a network position, the scan). It's kept 30 days\nfrom then.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "fix",
+                    "receivedAt"
+                ]
+            },
             "DeviceNotFoundResponseContent": {
                 "type": "object",
                 "description": "No device record has this ID.",
@@ -3579,6 +4050,9 @@
                         "type": "string",
                         "description": "When the device last reported its gps state.",
                         "format": "date-time"
+                    },
+                    "networkLocation": {
+                        "$ref": "#/components/schemas/NetworkLocation"
                     }
                 },
                 "required": [
@@ -3766,6 +4240,9 @@
                     "mode": {
                         "$ref": "#/components/schemas/GpsFixMode"
                     },
+                    "quality": {
+                        "$ref": "#/components/schemas/GpsFixQuality"
+                    },
                     "time": {
                         "type": "string",
                         "description": "The fix's time, from the satellites (UTC).",
@@ -3822,6 +4299,14 @@
                     "none",
                     "2d",
                     "3d"
+                ]
+            },
+            "GpsFixQuality": {
+                "type": "string",
+                "description": "How far a GPS fix can be trusted (LLD 18, section 4), by the satellites behind it: `good`\nneeds at least 4 satellites in the fix with a strong signal (25 dB-Hz by default), at least\nhalf of the fix's satellites that strong, and HDOP at most 2 (the device's settings can\nchange these). A receiver behind a window can report confident 3D fixes that wander by\nhundreds of metres; those are `poor`.",
+                "enum": [
+                    "good",
+                    "poor"
                 ]
             },
             "GpsReceiver": {
@@ -3983,6 +4468,23 @@
                     "cameras"
                 ]
             },
+            "ListDeviceLocationsResponseContent": {
+                "type": "object",
+                "properties": {
+                    "locations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeviceLocationRecord"
+                        }
+                    },
+                    "nextToken": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "locations"
+                ]
+            },
             "ListDevicesResponseContent": {
                 "type": "object",
                 "properties": {
@@ -4126,6 +4628,14 @@
                     "networks"
                 ]
             },
+            "LocationSource": {
+                "type": "string",
+                "description": "Where a position in the history came from.",
+                "enum": [
+                    "gps",
+                    "network"
+                ]
+            },
             "MetricSummary": {
                 "type": "object",
                 "properties": {
@@ -4245,6 +4755,64 @@
                     "minLength": 1,
                     "pattern": "^[a-z][a-z0-9-]*$"
                 }
+            },
+            "NetworkLocation": {
+                "type": "object",
+                "description": "A position the cloud looked up from a device's scan of nearby Wi-Fi access points and\nBluetooth beacons (LLD 18, section 5). **This is the device's location**, as a fix is: keep\nit out of logs and anything shared.",
+                "properties": {
+                    "result": {
+                        "$ref": "#/components/schemas/NetworkLocationResult"
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "description": "Degrees north (WGS 84), when found.",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "description": "Degrees east (WGS 84), when found.",
+                        "format": "double"
+                    },
+                    "accuracyM": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The provider's accuracy radius, metres, when found.",
+                        "format": "double"
+                    },
+                    "scannedAt": {
+                        "type": "string",
+                        "description": "When the device scanned (its clock).",
+                        "format": "date-time"
+                    },
+                    "wifiAccessPoints": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "How many Wi-Fi access points the device sent."
+                    },
+                    "bluetoothBeacons": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "How many Bluetooth beacons the device sent."
+                    },
+                    "provider": {
+                        "type": "string",
+                        "description": "Who answered, for example `beacondb`."
+                    }
+                },
+                "required": [
+                    "bluetoothBeacons",
+                    "provider",
+                    "result",
+                    "scannedAt",
+                    "wifiAccessPoints"
+                ]
+            },
+            "NetworkLocationResult": {
+                "type": "string",
+                "enum": [
+                    "found",
+                    "not_found"
+                ]
             },
             "PowerOffDeviceRequestContent": {
                 "type": "object",

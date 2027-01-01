@@ -198,3 +198,87 @@ async fn lists_inputs_profiles_and_networks() {
     );
     assert_eq!(kind(&json!("odd")).0, "-");
 }
+
+/// A made-up position record, never a real device's.
+fn record(time: &str, source: Option<&str>) -> serde_json::Value {
+    let mut record = json!({
+        "fix": {"mode": "2d", "time": time, "latitude": -33.5, "longitude": 151.25,
+                "horizontalErrorM": 42.5},
+        "receivedAt": time,
+    });
+    if let Some(source) = source {
+        record["source"] = json!(source);
+    }
+    record
+}
+
+#[tokio::test]
+async fn pages_through_locations_up_to_the_limit() {
+    let (endpoint, received) = server(vec![
+        (
+            200,
+            vec![],
+            json!({"locations": [record("2027-01-01T20:00:00Z", Some("network")),
+                                 record("2027-01-01T19:00:00Z", Some("gps"))],
+                   "nextToken": "page2"})
+            .to_string(),
+        ),
+        (
+            200,
+            vec![],
+            json!({"locations": [record("2027-01-01T18:00:00Z", None)], "nextToken": "page3"})
+                .to_string(),
+        ),
+    ])
+    .await;
+    let client = client(&endpoint);
+    let Output::Locations(found) = locations(
+        &client,
+        DEVICE,
+        Some("2027-01-01T00:00:00Z"),
+        Some("2027-01-02T00:00:00Z"),
+        3,
+    )
+    .await
+    .unwrap() else {
+        panic!("not locations");
+    };
+    assert_eq!(found["locations"].as_array().unwrap().len(), 3);
+    assert_eq!(found["more"], true, "a next page was left");
+    let targets: Vec<String> = received
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|request| request.target.clone())
+        .collect();
+    assert_eq!(targets.len(), 2, "{targets:?}");
+    assert!(targets[0].starts_with(&format!("/dev/v1/control/devices/{DEVICE}/locations?")));
+    assert!(targets[0].contains("maxResults=3"), "{}", targets[0]);
+    assert!(
+        targets[0].contains("startTime=2027-01-01T00%3A00%3A00Z"),
+        "{}",
+        targets[0]
+    );
+    assert!(targets[0].contains("endTime="), "{}", targets[0]);
+    assert!(!targets[0].contains("nextToken"));
+    assert!(targets[1].contains("maxResults=1"), "{}", targets[1]);
+    assert!(targets[1].contains("nextToken=page2"), "{}", targets[1]);
+}
+
+#[tokio::test]
+async fn stops_at_the_last_page() {
+    let (endpoint, _) = server(vec![(
+        200,
+        vec![],
+        json!({"locations": [record("2027-01-01T20:00:00Z", None)]}).to_string(),
+    )])
+    .await;
+    let Output::Locations(found) = locations(&client(&endpoint), DEVICE, None, None, 100)
+        .await
+        .unwrap()
+    else {
+        panic!("not locations");
+    };
+    assert_eq!(found["more"], false);
+    assert_eq!(found["locations"].as_array().unwrap().len(), 1);
+}

@@ -66,6 +66,23 @@ pub enum Command {
         /// A device ID (d-…) or thing name (t-…).
         device: String,
     },
+    /// Where a device has been: its GPS fixes and network positions, newest first, from the
+    /// cloud's last 30 days (it answers while the device is offline). These are exact positions:
+    /// keep them out of logs and anything shared.
+    Locations {
+        /// A device ID (d-…) or thing name (t-…).
+        device: String,
+        /// Only positions at or after this time (RFC 3339) [default: 30 days ago].
+        #[arg(long, value_name = "TIME")]
+        start: Option<String>,
+        /// Only positions before this time (RFC 3339) [default: now].
+        #[arg(long, value_name = "TIME")]
+        end: Option<String>,
+        /// At most this many, newest first.
+        #[arg(long, value_name = "N", default_value_t = 100,
+              value_parser = clap::value_parser!(u32).range(1..=100_000))]
+        limit: u32,
+    },
     /// A device's network interfaces: addresses, routes, its public address checks, and which
     /// uplinks its SRTLA bonds use or hold in standby.
     Uplinks {
@@ -204,6 +221,21 @@ async fn execute(cli: Cli) -> Result<output::Output, Failure> {
         }
         Command::Location { device } => {
             crate::inventory::location(&connect(&cli).await?, device).await
+        }
+        Command::Locations {
+            device,
+            start,
+            end,
+            limit,
+        } => {
+            crate::inventory::locations(
+                &connect(&cli).await?,
+                device,
+                start.as_deref(),
+                end.as_deref(),
+                *limit,
+            )
+            .await
         }
         Command::Uplinks {
             device,

@@ -114,7 +114,19 @@ state). `pending` is deprecated: always false on Helios 0.16.0 and later.
   `time` says how old it is), `satellites` (`used`, `visible`, `hdop`, `pdop`), `receivers`,
   `since` (when the fix mode last changed), `configuredReceiver` and `reportedAt`. Exit 7
   (`DeviceStateUnavailable`) when the device has never reported GPS. **This is the device's
-  exact position.**
+  exact position.** Since helios-contract v0.23.0 a fix has `quality` (`good` or `poor`, judged
+  on the device; absent from older devices), and `networkLocation` is the cloud's latest lookup
+  from the device's Wi-Fi and Bluetooth scan: `result` (`found` or `not_found`), `latitude`,
+  `longitude` and `accuracyM` when found, `scannedAt`, `wifiAccessPoints`, `bluetoothBeacons`,
+  `provider`.
+- `heliosctl --json locations <device> [--start <RFC 3339>] [--end <RFC 3339>] [--limit <N>]`:
+  where the device has been (ListDeviceLocations), newest first, from the cloud's last 30 days
+  (it answers while the device is offline): `{"locations": [...], "more"}`, each with `fix`,
+  `source` (`gps`, or `network` for a position looked up from its scan, with `horizontalErrorM`
+  the accuracy; absent on old rows, which are GPS), `satellitesUsed` and `receivedAt`. `--start`
+  defaults to 30 days ago and `--end` to now; `--limit` (default 100) stops after that many, with
+  `"more": true` if there are older ones. A bad time is exit 2 (`ValidationException`). **These
+  are exact positions.**
 
 ## Uplinks
 

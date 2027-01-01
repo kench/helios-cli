@@ -23,6 +23,8 @@ pub enum Output {
     Wifi(Value),
     /// GetDeviceLocation's output: `gpsd`, `fix`, `lastFix`, `satellites`, `receivers`...
     Location(Value),
+    /// ListDeviceLocations' output, as many pages as asked: `{"locations": [...], "more"}`.
+    Locations(Value),
     /// GetDeviceUplinks' output: `{"uplinks": [...], "reportedAt"}`.
     Uplinks(Value),
     /// RebootDevice's or PowerOffDevice's output: `{"action", "at"}`.
@@ -49,6 +51,7 @@ impl Output {
             Self::Profiles(v) => Self::Profiles(hide(v)),
             Self::Wifi(v) => Self::Wifi(hide(v)),
             Self::Location(v) => Self::Location(hide(v)),
+            Self::Locations(v) => Self::Locations(hide(v)),
             Self::Uplinks(v) => Self::Uplinks(hide(v)),
             Self::Power(v) => Self::Power(hide(v)),
             Self::Sessions(v) => Self::Sessions(hide(v)),
@@ -70,6 +73,7 @@ impl Output {
                 | Self::Profiles(value)
                 | Self::Wifi(value)
                 | Self::Location(value)
+                | Self::Locations(value)
                 | Self::Uplinks(value)
                 | Self::Power(value)
                 | Self::Sessions(value)
@@ -88,6 +92,7 @@ impl Output {
             (Self::Profiles(value), false) => offline(value, profiles(value)),
             (Self::Wifi(value), false) => offline(value, wifi(value)),
             (Self::Location(value), false) => offline(value, location(value)),
+            (Self::Locations(value), false) => locations(value),
             (Self::Uplinks(value), false) => offline(value, uplinks(value)),
             (Self::Power(value), false) => power(value),
             (Self::Sessions(value), false) => sessions(value),
@@ -713,6 +718,28 @@ fn location(value: &Value) -> String {
     } else {
         fix_lines(&mut out, "Fix", fix);
     }
+    let network = &value["networkLocation"];
+    if network.is_object() {
+        let line = if network["result"] == "found" {
+            format!(
+                "{}, {} (±{} m), from {} access points and {} beacons, scanned {}",
+                text(&network["latitude"]),
+                text(&network["longitude"]),
+                text(&network["accuracyM"]),
+                text(&network["wifiAccessPoints"]),
+                text(&network["bluetoothBeacons"]),
+                text(&network["scannedAt"])
+            )
+        } else {
+            format!(
+                "not found ({} access points, {} beacons), scanned {}",
+                text(&network["wifiAccessPoints"]),
+                text(&network["bluetoothBeacons"]),
+                text(&network["scannedAt"])
+            )
+        };
+        let _ = writeln!(out, "{:10} {line}", "Network");
+    }
     let satellites = &value["satellites"];
     if satellites.is_object() {
         let mut line = format!(
@@ -769,9 +796,13 @@ fn location(value: &Value) -> String {
 
 /// A fix's lines: mode and time, then the position, altitude and motion it has.
 fn fix_lines(out: &mut String, label: &str, fix: &Value) {
+    let quality = fix["quality"]
+        .as_str()
+        .map(|quality| format!(", {quality}"))
+        .unwrap_or_default();
     let _ = writeln!(
         out,
-        "{label:10} {} at {}",
+        "{label:10} {}{quality} at {}",
         text(&fix["mode"]),
         text(&fix["time"])
     );
@@ -793,6 +824,33 @@ fn fix_lines(out: &mut String, label: &str, fix: &Value) {
         }
         let _ = writeln!(out, "{:10} {line}", "Speed");
     }
+}
+
+fn locations(value: &Value) -> String {
+    let rows = rows(value, "locations", |record| {
+        let fix = &record["fix"];
+        let error = fix["horizontalErrorM"]
+            .as_f64()
+            .map(|m| format!("±{m} m"))
+            .unwrap_or_default();
+        [
+            text(&fix["time"]),
+            record["source"].as_str().unwrap_or("gps").to_owned(),
+            text(&fix["mode"]),
+            fix["quality"].as_str().unwrap_or("").to_owned(),
+            format!("{}, {}", text(&fix["latitude"]), text(&fix["longitude"])),
+            error,
+        ]
+    });
+    let mut out = table(
+        ["TIME", "SOURCE", "MODE", "QUALITY", "POSITION", "ERROR"],
+        &rows,
+        "no positions in that time",
+    );
+    if value["more"] == true {
+        out.push_str("\n(more: give a larger --limit, or an earlier --end)");
+    }
+    out
 }
 
 fn uplinks(value: &Value) -> String {
@@ -1407,5 +1465,79 @@ mod tests {
         );
         let bare = nas(json!({"dsmVersion": "7.2.1", "dsmUpdate": 0}));
         assert!(bare.ends_with("DSM        7.2.1"), "{bare}");
+    }
+
+    #[test]
+    fn shows_fix_quality_and_the_network_location() {
+        // Made-up positions, never a real device's.
+        let text = Output::Location(json!({
+            "gpsd": "connected",
+            "receivers": [],
+            "fix": {"mode": "3d", "quality": "poor", "time": "2027-01-01T20:00:00Z",
+                    "latitude": -33.5, "longitude": 151.25},
+            "networkLocation": {"result": "found", "latitude": -33.51, "longitude": 151.26,
+                                "accuracyM": 42.5, "scannedAt": "2027-01-01T19:55:00Z",
+                                "wifiAccessPoints": 12, "bluetoothBeacons": 3,
+                                "provider": "beacondb"},
+            "since": "2027-01-01T19:00:00Z",
+        }))
+        .render(false);
+        assert!(
+            text.contains("Fix        3d, poor at 2027-01-01T20:00:00Z"),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "Network    -33.51, 151.26 (±42.5 m), from 12 access points and 3 beacons, \
+                 scanned 2027-01-01T19:55:00Z"
+            ),
+            "{text}"
+        );
+        let missed = Output::Location(json!({
+            "gpsd": "connected", "receivers": [], "fix": {"mode": "none"},
+            "since": "2027-01-01T19:00:00Z",
+            "networkLocation": {"result": "not_found", "scannedAt": "2027-01-01T19:55:00Z",
+                                "wifiAccessPoints": 20, "bluetoothBeacons": 0,
+                                "provider": "beacondb"},
+        }))
+        .render(false);
+        assert!(
+            missed.contains("Network    not found (20 access points, 0 beacons)"),
+            "{missed}"
+        );
+    }
+
+    #[test]
+    fn lists_locations_newest_first() {
+        let value = json!({"locations": [
+            {"fix": {"mode": "2d", "time": "2027-01-01T20:00:00Z", "latitude": -33.5,
+                     "longitude": 151.25, "horizontalErrorM": 42.5},
+             "source": "network", "receivedAt": "2027-01-01T20:00:00Z"},
+            {"fix": {"mode": "3d", "quality": "good", "time": "2027-01-01T19:00:00Z",
+                     "latitude": -33.5, "longitude": 151.25},
+             "receivedAt": "2027-01-01T19:00:01Z"},
+        ], "more": true});
+        let text = Output::Locations(value.clone()).render(false);
+        let lines: Vec<&str> = text.lines().collect();
+        assert!(lines[0].starts_with("TIME"), "{text}");
+        assert!(
+            lines[1].contains("network") && lines[1].contains("±42.5 m"),
+            "{text}"
+        );
+        assert!(
+            lines[2].contains("gps") && lines[2].contains("good"),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("(more: give a larger --limit, or an earlier --end)"),
+            "{text}"
+        );
+        assert_eq!(
+            Output::Locations(json!({"locations": [], "more": false})).render(false),
+            "TIME  SOURCE  MODE  QUALITY  POSITION  ERROR\n(no positions in that time)"
+        );
+        let json: serde_json::Value =
+            serde_json::from_str(&Output::Locations(value.clone()).render(true)).unwrap();
+        assert_eq!(json, value);
     }
 }

@@ -65,8 +65,9 @@ order below, and ask the user before anything disruptive.
 - heliosctl shows destination and Wi-Fi passphrases as `***`. `--show-secrets` prints them in
   full: use it only when the user asks to see one, and then show it to them only.
 - Never print, log or repeat a passphrase, PIN or AWS key.
-- `location` returns the device's exact position. Answer the user directly when they ask where
-  it is, but don't copy coordinates into notes, issues, commits, logs or anything shared.
+- `location` and `locations` return the device's exact positions. Answer the user directly when
+  they ask where it is or has been, but don't copy coordinates into notes, issues, commits, logs
+  or anything shared.
 - Public IP addresses are personal data too. Use `uplinks` without `--show-public-addresses`
   unless the user asks for the address; `sharesPublicAddressWith` answers "do these uplinks share
   a connection?" without it.
@@ -113,7 +114,13 @@ Common tasks:
   for earlier runs, `--windows --step 1m` for the run over time. These come from the cloud, so
   they work while the device is offline; a session without `endedAt` is live or lost contact.
 - Where is it: `heliosctl --json location <device>`. With no current fix, say so and give
-  `lastFix` with its time (how old it is), not as if it were current.
+  `lastFix` with its time (how old it is), not as if it were current. A fix with `quality`
+  `poor` may be far off (a receiver behind a window can wander by hundreds of metres): say so.
+  `networkLocation` (`found`, with `accuracyM`) is the cloud's lookup from nearby Wi-Fi and
+  Bluetooth: use it, with its accuracy, when there's no good fix and it's newer.
+- Where has it been: `heliosctl --json locations <device> [--start T] [--end T] [--limit N]`:
+  positions newest first, 30 days kept, from the cloud (works while the device is offline).
+  `source` is `gps` (or absent) or `network`; `"more": true` means there are older ones.
 - Which connections is it using: `heliosctl --json uplinks <device>`. Each uplink's `bonding`
   says whether a running bond has it `bonded` or in `standby` (and behind which uplink);
   `publicIpv4.sharesPublicAddressWith` lists uplinks on the same connection.

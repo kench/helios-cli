@@ -122,6 +122,57 @@ pub async fn location(client: &Client, device: &str) -> Result<Output, Failure> 
     Ok(Output::Location(found))
 }
 
+/// Runs `locations`: ListDeviceLocations, page after page until `limit` positions or the end.
+///
+/// # Errors
+///
+/// The API's [`Failure`]: a time that isn't RFC 3339, or an end not after the start, is
+/// `ValidationException` (exit 2).
+pub async fn locations(
+    client: &Client,
+    device: &str,
+    start: Option<&str>,
+    end: Option<&str>,
+    limit: u32,
+) -> Result<Output, Failure> {
+    let id = device_id(client, device).await?;
+    let path = path(&id, "/locations");
+    let mut gathered: Vec<Value> = Vec::new();
+    let mut token: Option<String> = None;
+    let mut more = false;
+    loop {
+        let wanted = (limit as usize).saturating_sub(gathered.len()).min(500);
+        let size = wanted.to_string();
+        let mut query: Vec<(&str, &str)> = vec![("maxResults", size.as_str())];
+        if let Some(start) = start {
+            query.push(("startTime", start));
+        }
+        if let Some(end) = end {
+            query.push(("endTime", end));
+        }
+        if let Some(token) = &token {
+            query.push(("nextToken", token));
+        }
+        let page = client.call(Method::Get, &path, &query, None, true).await?;
+        gathered.extend(page["locations"].as_array().cloned().unwrap_or_default());
+        token = page["nextToken"]
+            .as_str()
+            .filter(|next| !next.is_empty())
+            .map(str::to_owned);
+        if token.is_none() {
+            break;
+        }
+        if gathered.len() >= limit as usize {
+            more = true;
+            break;
+        }
+    }
+    gathered.truncate(limit as usize);
+    Ok(Output::Locations(
+        json!({"locations": gathered, "more": more}),
+    ))
+}
+
 /// Runs `uplinks`: GetDeviceUplinks, the device's interfaces and bonding. Public addresses only
 /// with `public_addresses`.
 ///

@@ -1,0 +1,44 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH heliosctl-locations 1 0.8.0 "heliosctl 0.8.0" "Helios Manual"
+.SH NAME
+heliosctl\-locations \- Where a device has been: its GPS fixes and network positions, newest first, from the cloud\*(Aqs last 30 days (it answers while the device is offline). These are exact positions: keep them out of logs and anything shared
+.SH SYNOPSIS
+\fBheliosctl locations\fR [\fB\-\-json\fR] [\fB\-\-start\fR] [\fB\-\-end\fR] [\fB\-\-show\-secrets\fR] [\fB\-\-endpoint\fR] [\fB\-\-limit\fR] [\fB\-\-profile\fR] [\fB\-\-region\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIDEVICE\fR> 
+.SH DESCRIPTION
+Where a device has been: its GPS fixes and network positions, newest first, from the cloud\*(Aqs last 30 days (it answers while the device is offline). These are exact positions: keep them out of logs and anything shared
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+Print one JSON document on stdout, and errors as JSON on stderr
+.TP
+\fB\-\-start\fR \fI<TIME>\fR
+Only positions at or after this time (RFC 3339) [default: 30 days ago]
+.TP
+\fB\-\-end\fR \fI<TIME>\fR
+Only positions before this time (RFC 3339) [default: now]
+.TP
+\fB\-\-show\-secrets\fR
+Show secrets in full: destinations\*(Aq and Wi\-Fi networks\*(Aq passphrases (else `***`)
+.TP
+\fB\-\-endpoint\fR \fI<ENDPOINT>\fR
+The Control API\*(Aqs base URL (…/dev)
+.TP
+\fB\-\-limit\fR \fI<N>\fR [default: 100]
+At most this many, newest first
+.TP
+\fB\-\-profile\fR \fI<PROFILE>\fR
+The AWS profile: one that assumes helios\-operator [default: helios\-operator]
+.TP
+\fB\-\-region\fR \fI<REGION>\fR
+The AWS region [default: the profile\*(Aqs]
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIDEVICE\fR>
+A device ID (d\-…) or thing name (t\-…)
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH "SEE ALSO"
+\fBheliosctl\fR(1), for exit status, environment, files and security.

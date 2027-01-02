@@ -912,6 +912,339 @@
                 }
             }
         },
+        "/v1/control/devices/{deviceId}/cellular/hotspots": {
+            "delete": {
+                "description": "Removes a mobile hotspot from the device (an AWS IoT command execution,\nhelios-net-cellular-remove, Helios's net.cellular.remove). Removing one the device doesn't have\nsucceeds. The device must be online, as for SetHotspot.",
+                "operationId": "DeleteHotspot",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "A hotspot's operator-given name, which identifies it on the device. 1 to 64 characters, no\ncontrol characters.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "pattern": "^[^\\x00-\\x1F\\x7F]+$",
+                            "description": "A hotspot's operator-given name, which identifies it on the device. 1 to 64 characters, no\ncontrol characters."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "DeleteHotspot 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeleteHotspotResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "HotspotRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HotspotRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "description": "Lists the mobile hotspots the device reads cellular signal from, as it last reported them (in\nits `net` shadow): each one's configuration merged with its latest reading. A hotspot is a\nphone or travel router (Netgear, Fujisoft, GL.iNet) bonded as an uplink; the device polls it\nover the LAN for the operator, radio access technology and signal (LLD 3 section 9).\nManagement credentials are never reported or returned: `security` says only whether one is set.",
+                "operationId": "ListHotspots",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ListHotspots 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListHotspotsResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "DeviceStateUnavailable 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceStateUnavailableResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Adds a mobile hotspot for the device to read, or replaces the one with the same name. An AWS\nIoT command execution (helios-net-cellular-set, Helios's net.cellular.set), not a shadow\nchange, because the management credential is a secret a shadow mustn't hold. As for\nSetWifiNetwork, the service first seals any credential to the device's key (HPKE, RFC 9180, to\nthe `secrets_key` in its `helios` shadow, bound to the device and the hotspot's name): AWS only\never holds ciphertext, only that device can open it, and the service never stores or logs the\nplaintext. The device keeps it readable only by root. A hotspot that needs no credential (an\nopen Fujisoft web interface) is set without one. The device must be online: if it doesn't\nanswer in time, the call fails with DeviceUnreachable and nothing is changed. The device saves\nthe hotspot; its `net` shadow then carries the hotspot's latest reading, or an error when it\ncan't be read. HLD 7.3, LLD 3 section 9.",
+                "operationId": "SetHotspot",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetHotspotRequestContent"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "Service-generated device ID: \"d-\" followed by a ULID.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^d-[0-9A-HJKMNP-TV-Z]{26}$",
+                            "description": "Service-generated device ID: \"d-\" followed by a ULID."
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SetHotspot 200 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SetHotspotResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationException 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessDeniedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "DeviceNotFound 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceNotFoundResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "HotspotRefused 409 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HotspotRefusedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "RateLimited 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "DeviceUnreachable 504 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeviceUnreachableResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/control/devices/{deviceId}/inputs": {
             "get": {
                 "description": "Lists what a device can stream from, as it last reported: attached cameras and audio\ndevices, its RTMP ingest keys and the test pattern.",
@@ -3792,6 +4125,28 @@
                     "port"
                 ]
             },
+            "CellularSignal": {
+                "type": "object",
+                "description": "A cellular signal reading. Each metric is absent when the current radio access technology\ndoesn't provide it or the device reported a sentinel for it.",
+                "properties": {
+                    "rsrpDbm": {
+                        "type": "number",
+                        "description": "Reference Signal Received Power, dBm."
+                    },
+                    "rsrqDb": {
+                        "type": "number",
+                        "description": "Reference Signal Received Quality, dB."
+                    },
+                    "sinrDb": {
+                        "type": "number",
+                        "description": "Signal-to-Interference-plus-Noise Ratio, dB."
+                    },
+                    "rssiDbm": {
+                        "type": "number",
+                        "description": "Received Signal Strength Indicator, dBm."
+                    }
+                }
+            },
             "DeleteCameraResponseContent": {
                 "type": "object",
                 "properties": {
@@ -3813,6 +4168,18 @@
                 },
                 "required": [
                     "device"
+                ]
+            },
+            "DeleteHotspotResponseContent": {
+                "type": "object",
+                "properties": {
+                    "removed": {
+                        "type": "boolean",
+                        "description": "Whether the device had the hotspot."
+                    }
+                },
+                "required": [
+                    "removed"
                 ]
             },
             "DeleteWifiNetworkResponseContent": {
@@ -3904,9 +4271,11 @@
             },
             "DeviceRole": {
                 "type": "string",
+                "description": "What a device is, for operators and audit: it grants nothing. More may be added, so a client\nmust accept one it doesn't know.",
                 "enum": [
                     "scanner",
-                    "transcoder"
+                    "transcoder",
+                    "router"
                 ]
             },
             "DeviceStateUnavailableResponseContent": {
@@ -4377,6 +4746,142 @@
                     "at"
                 ]
             },
+            "Hotspot": {
+                "type": "object",
+                "description": "A mobile hotspot the device reads cellular signal from: its configuration merged with its\nlatest reading. The management credential is never included.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x1F\\x7F]+$",
+                        "description": "A hotspot's operator-given name, which identifies it on the device. 1 to 64 characters, no\ncontrol characters."
+                    },
+                    "vendor": {
+                        "$ref": "#/components/schemas/HotspotVendor"
+                    },
+                    "interface": {
+                        "type": "string",
+                        "maxLength": 15,
+                        "minLength": 1,
+                        "description": "The uplink interface that currently reaches the hotspot."
+                    },
+                    "host": {
+                        "type": "string",
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x20\\x7F/]+$",
+                        "description": "The configured management-address override; absent when the address is auto-detected from\nthe interface's default gateway."
+                    },
+                    "port": {
+                        "type": "number",
+                        "maximum": 65535,
+                        "minimum": 1,
+                        "description": "The hotspot's management port (the web interface's TCP port, or the SSH port for a GL.iNet\ndevice)."
+                    },
+                    "security": {
+                        "$ref": "#/components/schemas/HotspotSecurity"
+                    },
+                    "address": {
+                        "type": "string",
+                        "description": "The address actually polled for the latest reading: the `host` override, or the interface's\nauto-detected IPv4 default gateway. Absent before the first read."
+                    },
+                    "operator": {
+                        "type": "string",
+                        "description": "The registered operator's display name."
+                    },
+                    "technology": {
+                        "type": "string",
+                        "description": "The radio access technology, as the device names it (for example `5G` or `LTE`)."
+                    },
+                    "roaming": {
+                        "type": "boolean",
+                        "description": "Whether the connection is roaming."
+                    },
+                    "cellId": {
+                        "type": "string",
+                        "description": "The serving cell identity, as the device reports it."
+                    },
+                    "plmn": {
+                        "type": "string",
+                        "description": "The operator's PLMN as `MCC-MNC`."
+                    },
+                    "bands": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The band labels in use (for example `B2`, `n41`)."
+                    },
+                    "lte": {
+                        "$ref": "#/components/schemas/CellularSignal"
+                    },
+                    "nr5g": {
+                        "$ref": "#/components/schemas/CellularSignal"
+                    },
+                    "error": {
+                        "type": "string",
+                        "description": "Why the device couldn't read the hotspot at its last attempt (the interface is absent, has\nno gateway to auto-detect, or the hotspot didn't answer). Absent when the last read\nsucceeded."
+                    }
+                },
+                "required": [
+                    "interface",
+                    "name",
+                    "port",
+                    "security",
+                    "vendor"
+                ]
+            },
+            "HotspotCredential": {
+                "type": "object",
+                "description": "A hotspot's management credential. The secret is sealed to the device in transit; only that\ndevice can open it, and it is never stored or logged in the clear.",
+                "properties": {
+                    "username": {
+                        "type": "string",
+                        "description": "The management user, when the hotspot needs one (GL.iNet's is `root`). Left out when the\nsecret alone is enough."
+                    },
+                    "secret": {
+                        "type": "string",
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "description": "A management secret (a password, or an SSH password for GL.iNet). Sealed to the device in\ntransit; never reported or returned.",
+                        "format": "password"
+                    }
+                },
+                "required": [
+                    "secret"
+                ]
+            },
+            "HotspotRefusedResponseContent": {
+                "type": "object",
+                "description": "The device refused the hotspot change: the name, interface, host or port is invalid, it\nalready has the most hotspots it keeps (16), it couldn't open the sealed credential, or it\ncan't take the change at all (no key to seal a credential to, or a Helios without cellular\ncommands). Nothing changed.",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "invalid_name, invalid_interface, invalid_host, invalid_port, too_many, secret_unreadable\n(the device couldn't open the sealed credential), no_secrets_key (the device reports no key\nto seal it to; nothing was sent) or unsupported (its Helios has no cellular commands)."
+                    }
+                }
+            },
+            "HotspotSecurity": {
+                "type": "string",
+                "description": "Whether a hotspot has a management credential set. `password` means one is stored (sealed to\nthe device); the credential itself is never returned.",
+                "enum": [
+                    "none",
+                    "password"
+                ]
+            },
+            "HotspotVendor": {
+                "type": "string",
+                "description": "Which adapter the device uses to read a hotspot. New vendors may be added.",
+                "enum": [
+                    "netgear",
+                    "fujisoft",
+                    "glinet"
+                ]
+            },
             "Input": {
                 "description": "Something a device can stream from.",
                 "oneOf": [
@@ -4500,6 +5005,35 @@
                 },
                 "required": [
                     "devices"
+                ]
+            },
+            "ListHotspotsResponseContent": {
+                "type": "object",
+                "description": "Whether the device is connected to AWS IoT now, for the reads served from what it last\nreported. While it's offline, that report can be old: clients say so, with the report's\ntime, rather than show it as current.",
+                "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "description": "Whether the device is connected to AWS IoT now, if known."
+                    },
+                    "connectionChangedAt": {
+                        "type": "string",
+                        "description": "When it last connected or disconnected.",
+                        "format": "date-time"
+                    },
+                    "hotspots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Hotspot"
+                        }
+                    },
+                    "reportedAt": {
+                        "type": "string",
+                        "description": "When the device last reported them.",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "hotspots"
                 ]
             },
             "ListInputsResponseContent": {
@@ -5323,6 +5857,59 @@
                 },
                 "required": [
                     "device"
+                ]
+            },
+            "SetHotspotRequestContent": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x1F\\x7F]+$",
+                        "description": "The operator-given name that identifies the hotspot and is its key: setting one with a\nname the device already has replaces it."
+                    },
+                    "vendor": {
+                        "$ref": "#/components/schemas/HotspotVendor"
+                    },
+                    "interface": {
+                        "type": "string",
+                        "maxLength": 15,
+                        "minLength": 1,
+                        "description": "The uplink interface that currently reaches the hotspot. A hotspot can be moved between\ninterfaces under the same name."
+                    },
+                    "host": {
+                        "type": "string",
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "pattern": "^[^\\x00-\\x20\\x7F/]+$",
+                        "description": "The hotspot's management address on the LAN. Left out (the usual case) to auto-detect\nit as the interface's current IPv4 default gateway, re-resolved each read so it follows\nDHCP changes and moves. Set it only to override that, for a device whose management\naddress isn't its gateway."
+                    },
+                    "port": {
+                        "type": "number",
+                        "maximum": 65535,
+                        "minimum": 1,
+                        "description": "The web interface's TCP port, or the SSH port for a GL.iNet device. Defaults to 80."
+                    },
+                    "credential": {
+                        "$ref": "#/components/schemas/HotspotCredential"
+                    }
+                },
+                "required": [
+                    "interface",
+                    "name",
+                    "vendor"
+                ]
+            },
+            "SetHotspotResponseContent": {
+                "type": "object",
+                "properties": {
+                    "hotspot": {
+                        "$ref": "#/components/schemas/Hotspot"
+                    }
+                },
+                "required": [
+                    "hotspot"
                 ]
             },
             "SetStreamDestinationRequestContent": {

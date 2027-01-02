@@ -21,6 +21,8 @@ pub enum Output {
     Profiles(Value),
     /// `{"networks": [...], "reportedAt"}` (ListWifiNetworks).
     Wifi(Value),
+    /// `{"hotspots": [...], "reportedAt"}` (ListHotspots).
+    Hotspots(Value),
     /// GetDeviceLocation's output: `gpsd`, `fix`, `lastFix`, `satellites`, `receivers`...
     Location(Value),
     /// ListDeviceLocations' output, as many pages as asked: `{"locations": [...], "more"}`.
@@ -50,6 +52,7 @@ impl Output {
             Self::Inputs(v) => Self::Inputs(hide(v)),
             Self::Profiles(v) => Self::Profiles(hide(v)),
             Self::Wifi(v) => Self::Wifi(hide(v)),
+            Self::Hotspots(v) => Self::Hotspots(hide(v)),
             Self::Location(v) => Self::Location(hide(v)),
             Self::Locations(v) => Self::Locations(hide(v)),
             Self::Uplinks(v) => Self::Uplinks(hide(v)),
@@ -72,6 +75,7 @@ impl Output {
                 | Self::Inputs(value)
                 | Self::Profiles(value)
                 | Self::Wifi(value)
+                | Self::Hotspots(value)
                 | Self::Location(value)
                 | Self::Locations(value)
                 | Self::Uplinks(value)
@@ -91,6 +95,7 @@ impl Output {
             (Self::Inputs(value), false) => offline(value, inputs(value)),
             (Self::Profiles(value), false) => offline(value, profiles(value)),
             (Self::Wifi(value), false) => offline(value, wifi(value)),
+            (Self::Hotspots(value), false) => offline(value, hotspots(value)),
             (Self::Location(value), false) => offline(value, location(value)),
             (Self::Locations(value), false) => locations(value),
             (Self::Uplinks(value), false) => offline(value, uplinks(value)),
@@ -325,6 +330,57 @@ fn wifi(value: &Value) -> String {
         ),
         value,
     )
+}
+
+fn hotspots(value: &Value) -> String {
+    let rows = rows(value, "hotspots", |hotspot| {
+        [
+            text(&hotspot["name"]),
+            text(&hotspot["vendor"]),
+            text(&hotspot["interface"]),
+            text(&hotspot["address"]),
+            text(&hotspot["operator"]),
+            text(&hotspot["technology"]),
+            hotspot_signal(hotspot),
+        ]
+    });
+    reported(
+        table(
+            [
+                "NAME",
+                "VENDOR",
+                "INTERFACE",
+                "ADDRESS",
+                "OPERATOR",
+                "TECH",
+                "SIGNAL",
+            ],
+            &rows,
+            "no hotspots",
+        ),
+        value,
+    )
+}
+
+/// The SIGNAL cell: the read error when there is one, else the primary RSRP (5G NR if present,
+/// otherwise LTE) with a roaming marker, else `-`.
+fn hotspot_signal(hotspot: &Value) -> String {
+    if let Some(error) = hotspot["error"].as_str() {
+        return format!("error: {error}");
+    }
+    let rsrp = hotspot["nr5g"]["rsrpDbm"]
+        .as_i64()
+        .or_else(|| hotspot["lte"]["rsrpDbm"].as_i64());
+    match rsrp {
+        Some(dbm) => {
+            let mut cell = format!("{dbm} dBm");
+            if hotspot["roaming"] == true {
+                cell.push_str(" (roaming)");
+            }
+            cell
+        }
+        None => "-".into(),
+    }
 }
 
 fn streams(value: &Value) -> String {
@@ -1001,6 +1057,46 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn hotspots_summary_shows_signal_roaming_and_errors() {
+        let value = json!({"hotspots": [
+            {"name": "home", "vendor": "glinet", "interface": "eth1", "address": "192.168.8.1",
+             "operator": "Example", "technology": "5G", "roaming": false,
+             "nr5g": {"rsrpDbm": -99}, "lte": {"rsrpDbm": -110}},
+            {"name": "van", "vendor": "fujisoft", "interface": "eth2", "address": "192.168.100.1",
+             "operator": "Example", "technology": "LTE", "roaming": true, "lte": {"rsrpDbm": -95}},
+            {"name": "garage", "vendor": "netgear", "interface": "eth3",
+             "error": "interface eth3 is not present"},
+        ], "reportedAt": "2026-12-20T01:17:56Z"});
+        let out = Output::Hotspots(value).render(false);
+        assert!(out.contains("home") && out.contains("glinet"), "{out}");
+        // 5G RSRP is preferred over LTE; no roaming marker when not roaming.
+        assert!(
+            out.contains("-99 dBm") && !out.contains("-110 dBm"),
+            "{out}"
+        );
+        // LTE RSRP with a roaming marker.
+        assert!(out.contains("-95 dBm (roaming)"), "{out}");
+        // The read error is shown, and a hotspot without a reading is just "-".
+        assert!(
+            out.contains("error: interface eth3 is not present"),
+            "{out}"
+        );
+        assert!(out.contains("(reported 2026-12-20T01:17:56Z)"), "{out}");
+
+        // Empty, and --json is the document as it is.
+        assert!(
+            Output::Hotspots(json!({"hotspots": []}))
+                .render(false)
+                .contains("no hotspots")
+        );
+        assert!(
+            Output::Hotspots(json!({"hotspots": []}))
+                .render(true)
+                .contains("hotspots")
+        );
+    }
 
     #[test]
     fn says_when_a_report_is_from_an_offline_device() {

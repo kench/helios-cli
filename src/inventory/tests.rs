@@ -42,7 +42,7 @@ async fn reads_the_passphrase_from_a_file_and_never_prints_it() {
     let file = dir.path().join("pass");
     std::fs::write(&file, "two words ok\r\nignored\n").unwrap();
     assert_eq!(
-        read_passphrase(&file).unwrap(),
+        read_secret_line(&file).unwrap(),
         "two words ok",
         "spaces kept"
     );
@@ -140,6 +140,219 @@ async fn sets_and_removes_networks() {
         .await
         .is_err()
     );
+}
+
+fn add(password_file: Option<PathBuf>, host: Option<String>, dry_run: bool) -> Cellular {
+    Cellular::Add {
+        device: DEVICE.into(),
+        name: "van roof".into(),
+        vendor: Vendor::Glinet,
+        interface: "eth1".into(),
+        host,
+        port: None,
+        no_credential: password_file.is_none(),
+        password_file,
+        username: Some("root".into()),
+        dry_run,
+    }
+}
+
+#[test]
+fn checks_hotspot_fields() {
+    assert!(check_name("van roof").is_ok());
+    assert!(check_name(&"x".repeat(64)).is_ok());
+    assert!(check_name(&"x".repeat(65)).is_err());
+    assert!(check_name("").is_err());
+    assert!(check_name("bad\nname").is_err());
+    assert!(check_interface("eth1").is_ok());
+    assert!(check_interface("wwan0").is_ok());
+    assert!(check_interface("").is_err());
+    assert!(check_interface(&"e".repeat(16)).is_err());
+    assert!(check_interface("eth 1").is_err());
+    assert!(check_interface("eth/1").is_err());
+    assert!(check_host("192.168.8.1").is_ok());
+    assert!(check_host("router.lan").is_ok());
+    assert!(check_host("").is_err());
+    assert!(check_host("has space").is_err());
+    assert!(check_host("a/b").is_err());
+    assert!(check_secret("p").is_ok());
+    assert!(check_secret("").is_err());
+    let long = "s".repeat(2000);
+    assert!(
+        !check_secret(&long).unwrap_err().to_string().contains(&long),
+        "never echoes the secret"
+    );
+    assert_eq!(Vendor::Netgear.as_str(), "netgear");
+    assert_eq!(Vendor::Fujisoft.as_str(), "fujisoft");
+    assert_eq!(Vendor::Glinet.as_str(), "glinet");
+}
+
+#[tokio::test]
+async fn adds_a_hotspot_from_a_file_and_never_prints_the_password() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("pass");
+    std::fs::write(&file, "root-secret\r\nignored\n").unwrap();
+    assert_eq!(read_secret_line(&file).unwrap(), "root-secret");
+    let Output::Json(printed) = cellular(None, &add(Some(file.clone()), None, true))
+        .await
+        .unwrap()
+    else {
+        panic!("not JSON");
+    };
+    assert_eq!(
+        printed,
+        json!({"dryRun": true, "request": {
+            "method": "PUT",
+            "path": format!("/v1/control/devices/{DEVICE}/cellular/hotspots"),
+            "body": {
+                "name": "van roof", "vendor": "glinet", "interface": "eth1",
+                "credential": {"secret": "***", "username": "root"},
+            },
+        }}),
+        "the password is hidden, and no host means auto-detect"
+    );
+    // No credential, with a host override.
+    let Output::Json(open) = cellular(None, &add(None, Some("192.168.100.1".into()), true))
+        .await
+        .unwrap()
+    else {
+        panic!("not JSON");
+    };
+    assert_eq!(
+        open["request"]["body"],
+        json!({"name": "van roof", "vendor": "glinet", "interface": "eth1", "host": "192.168.100.1"})
+    );
+    // A missing file is a clean error (exit 2), not a panic.
+    assert_eq!(
+        cellular(None, &add(Some(dir.path().join("missing")), None, true))
+            .await
+            .unwrap_err()
+            .exit_code(),
+        2
+    );
+}
+
+#[tokio::test]
+async fn sets_and_removes_hotspots() {
+    let (endpoint, received) = server(vec![
+        (
+            200,
+            vec![],
+            json!({"hotspot": {"name": "van roof", "vendor": "glinet", "interface": "eth1",
+                   "port": 80, "security": "password"}})
+            .to_string(),
+        ),
+        (200, vec![], json!({"removed": true}).to_string()),
+    ])
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("pass");
+    std::fs::write(&file, "root-secret\n").unwrap();
+    let client = client(&endpoint);
+    let Output::Json(answer) = cellular(Some(&client), &add(Some(file), None, false))
+        .await
+        .unwrap()
+    else {
+        panic!("not JSON");
+    };
+    assert_eq!(answer["hotspot"]["security"], "password");
+    let remove = Cellular::Remove {
+        device: DEVICE.into(),
+        name: "van roof".into(),
+        dry_run: false,
+    };
+    let Output::Json(removed) = cellular(Some(&client), &remove).await.unwrap() else {
+        panic!("not JSON");
+    };
+    assert_eq!(removed, json!({"removed": true}));
+    let requests = received.lock().unwrap().clone();
+    assert_eq!(requests[0].method, "PUT");
+    assert_eq!(
+        serde_json::from_str::<Value>(&requests[0].body).unwrap(),
+        json!({"name": "van roof", "vendor": "glinet", "interface": "eth1",
+               "credential": {"secret": "root-secret", "username": "root"}}),
+        "the API gets the secret and user"
+    );
+    assert_eq!(requests[1].method, "DELETE");
+    assert_eq!(
+        requests[1].target,
+        format!("/dev/v1/control/devices/{DEVICE}/cellular/hotspots?name=van+roof")
+    );
+    let dry = Cellular::Remove {
+        device: DEVICE.into(),
+        name: "van roof".into(),
+        dry_run: true,
+    };
+    assert!(cellular_offline(&dry));
+    let Output::Json(printed) = cellular(None, &dry).await.unwrap() else {
+        panic!("not JSON");
+    };
+    assert_eq!(printed["request"]["query"]["name"], "van roof");
+    assert!(!cellular_offline(&Cellular::List {
+        device: DEVICE.into()
+    }));
+    assert!(
+        cellular(
+            None,
+            &Cellular::List {
+                device: DEVICE.into()
+            }
+        )
+        .await
+        .is_err()
+    );
+}
+
+#[tokio::test]
+async fn lists_hotspots_and_sends_a_port() {
+    let (endpoint, received) = server(vec![
+        (
+            200,
+            vec![],
+            json!({"hotspots": [{"name": "home", "vendor": "netgear", "interface": "eth1",
+                   "port": 80, "security": "none", "operator": "Telco"}],
+                   "reportedAt": "2026-12-20T01:17:56Z"})
+            .to_string(),
+        ),
+        (
+            200,
+            vec![],
+            json!({"hotspot": {"name": "home"}}).to_string(),
+        ),
+    ])
+    .await;
+    let client = client(&endpoint);
+    let Output::Hotspots(listed) = cellular(
+        Some(&client),
+        &Cellular::List {
+            device: DEVICE.into(),
+        },
+    )
+    .await
+    .unwrap() else {
+        panic!("not hotspots");
+    };
+    assert_eq!(listed["hotspots"][0]["operator"], "Telco");
+    // An add with an explicit port and no credential (an open Fujisoft-style web interface).
+    let with_port = Cellular::Add {
+        device: DEVICE.into(),
+        name: "home".into(),
+        vendor: Vendor::Netgear,
+        interface: "eth1".into(),
+        host: None,
+        port: Some(8080),
+        password_file: None,
+        username: None,
+        no_credential: true,
+        dry_run: false,
+    };
+    cellular(Some(&client), &with_port).await.unwrap();
+    let requests = received.lock().unwrap().clone();
+    assert_eq!(requests[0].method, "GET");
+    assert!(requests[0].target.ends_with("/cellular/hotspots"));
+    let body = serde_json::from_str::<Value>(&requests[1].body).unwrap();
+    assert_eq!(body["port"], 8080);
+    assert!(body.get("credential").is_none(), "no credential sent");
 }
 
 #[tokio::test]

@@ -1,9 +1,9 @@
-//! `heliosctl inputs`, `profiles`, `location`, `uplinks` and `wifi` (HLD 7.3.4.1): what a device
-//! can stream from, its encoding profiles, where it is, its network interfaces, and the Wi-Fi
-//! networks it joins.
+//! `heliosctl inputs`, `profiles`, `location`, `uplinks`, `wifi` and `cellular` (HLD 7.3.4.1):
+//! what a device can stream from, its encoding profiles, where it is, its network interfaces, the
+//! Wi-Fi networks it joins, and the mobile hotspots it reads cellular signal from.
 //!
-//! A Wi-Fi passphrase is read from a file or stdin, never the command line, and never printed:
-//! the API takes it over TLS and seals it for the device.
+//! A Wi-Fi passphrase or a hotspot password is read from a file or stdin, never the command line,
+//! and never printed: the API takes it over TLS and seals it for the device.
 
 use std::io::Read;
 use std::path::PathBuf;
@@ -71,6 +71,89 @@ pub enum Wifi {
         /// The network's name (SSID).
         #[arg(long)]
         ssid: String,
+        /// Print the request without sending it.
+        #[arg(long)]
+        dry_run: bool,
+    },
+}
+
+/// A mobile hotspot's vendor: which adapter the device uses to read it.
+#[derive(Debug, Clone, Copy, clap::ValueEnum)]
+pub enum Vendor {
+    /// Netgear Nighthawk (M6, M1).
+    Netgear,
+    /// Fujisoft +F FS030W (needs no credential).
+    Fujisoft,
+    /// GL.iNet (Mudi 7, GL-E5800): needs the root SSH credential.
+    Glinet,
+}
+
+impl Vendor {
+    /// The value the API takes.
+    #[must_use]
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Netgear => "netgear",
+            Self::Fujisoft => "fujisoft",
+            Self::Glinet => "glinet",
+        }
+    }
+}
+
+/// `heliosctl cellular`.
+#[derive(Debug, Subcommand)]
+pub enum Cellular {
+    /// The mobile hotspots the device reads cellular signal from, with their latest reading.
+    List {
+        /// A device ID (d-…) or thing name (t-…).
+        device: String,
+    },
+    /// Add a hotspot, or change one: the device saves it before this returns.
+    Add {
+        /// A device ID (d-…) or thing name (t-…).
+        device: String,
+        /// The hotspot's name (its key on the device), at most 64 characters.
+        #[arg(long)]
+        name: String,
+        /// Which adapter reads it.
+        #[arg(long, value_enum)]
+        vendor: Vendor,
+        /// The uplink interface that currently reaches it (for example eth1 or wwan0).
+        #[arg(long)]
+        interface: String,
+        /// The hotspot's management address on the LAN. Omit to auto-detect it from the
+        /// interface's default gateway.
+        #[arg(long)]
+        host: Option<String>,
+        /// The management port (the web interface's TCP port, or the SSH port for GL.iNet).
+        /// Defaults to 80 on the device.
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
+        port: Option<u16>,
+        /// A file holding the management password, or - for stdin. Omit only with
+        /// --no-credential.
+        #[arg(
+            long,
+            conflicts_with = "no_credential",
+            required_unless_present = "no_credential"
+        )]
+        password_file: Option<PathBuf>,
+        /// The management user, when the hotspot needs one (GL.iNet's is root).
+        #[arg(long)]
+        username: Option<String>,
+        /// The hotspot needs no credential (an open Fujisoft web interface).
+        #[arg(long)]
+        no_credential: bool,
+        /// Check the input and print the request (the password hidden) without sending it.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Remove a hotspot.
+    Remove {
+        /// A device ID (d-…) or thing name (t-…).
+        device: String,
+        /// The hotspot's name.
+        #[arg(long)]
+        name: String,
         /// Print the request without sending it.
         #[arg(long)]
         dry_run: bool,
@@ -248,7 +331,7 @@ pub async fn wifi(client: Option<&Client>, command: &Wifi) -> Result<Output, Fai
             check_ssid(ssid)?;
             let mut body = json!({"ssid": ssid, "hidden": hidden});
             if let Some(file) = passphrase_file {
-                let passphrase = read_passphrase(file)?;
+                let passphrase = read_secret_line(file)?;
                 check_passphrase(&passphrase)?;
                 body["passphrase"] = json!(passphrase);
             }
@@ -291,9 +374,184 @@ pub async fn wifi(client: Option<&Client>, command: &Wifi) -> Result<Output, Fai
     }
 }
 
-/// The passphrase: a file's (or stdin's) first line, without its line ending. Spaces are kept:
-/// they can be part of a passphrase.
-fn read_passphrase(file: &PathBuf) -> Result<String, Failure> {
+/// Whether a `cellular` command is a dry run for a device ID, which needs no API.
+#[must_use]
+pub fn cellular_offline(command: &Cellular) -> bool {
+    match command {
+        Cellular::Add {
+            device, dry_run, ..
+        }
+        | Cellular::Remove {
+            device, dry_run, ..
+        } => *dry_run && device.starts_with("d-"),
+        Cellular::List { .. } => false,
+    }
+}
+
+/// Runs a `cellular` command. `client` is `None` only for a [`cellular_offline`] dry run.
+///
+/// # Errors
+///
+/// The command's [`Failure`].
+pub async fn cellular(client: Option<&Client>, command: &Cellular) -> Result<Output, Failure> {
+    let need = || {
+        client.ok_or_else(|| Failure::Other("no client for a command that calls the API".into()))
+    };
+    let resolve = |device: &str| {
+        let device = device.to_owned();
+        async move {
+            match client {
+                Some(client) => device_id(client, &device).await,
+                None => Ok(device),
+            }
+        }
+    };
+    match command {
+        Cellular::List { device } => {
+            let client = need()?;
+            let id = device_id(client, device).await?;
+            let found = client
+                .call(
+                    Method::Get,
+                    &path(&id, "/cellular/hotspots"),
+                    &[],
+                    None,
+                    true,
+                )
+                .await?;
+            Ok(Output::Hotspots(found))
+        }
+        Cellular::Add {
+            device,
+            name,
+            vendor,
+            interface,
+            host,
+            port,
+            password_file,
+            username,
+            no_credential: _,
+            dry_run,
+        } => {
+            check_name(name)?;
+            check_interface(interface)?;
+            if let Some(host) = host {
+                check_host(host)?;
+            }
+            let mut body = json!({
+                "name": name,
+                "vendor": vendor.as_str(),
+                "interface": interface,
+            });
+            if let Some(host) = host {
+                body["host"] = json!(host);
+            }
+            if let Some(port) = port {
+                body["port"] = json!(port);
+            }
+            if let Some(file) = password_file {
+                let secret = read_secret_line(file)?;
+                check_secret(&secret)?;
+                let mut credential = json!({ "secret": secret });
+                if let Some(username) = username {
+                    credential["username"] = json!(username);
+                }
+                body["credential"] = credential;
+            }
+            let id = resolve(device).await?;
+            let path = path(&id, "/cellular/hotspots");
+            if *dry_run {
+                let mut shown = body.clone();
+                if shown.get("credential").is_some() {
+                    shown["credential"]["secret"] = json!("***");
+                }
+                return Ok(Output::Json(json!({
+                    "dryRun": true,
+                    "request": {"method": "PUT", "path": path, "body": shown},
+                })));
+            }
+            let set = need()?
+                .call(Method::Put, &path, &[], Some(&body), true)
+                .await?;
+            Ok(Output::Json(set))
+        }
+        Cellular::Remove {
+            device,
+            name,
+            dry_run,
+        } => {
+            check_name(name)?;
+            let id = resolve(device).await?;
+            let path = path(&id, "/cellular/hotspots");
+            if *dry_run {
+                return Ok(Output::Json(json!({
+                    "dryRun": true,
+                    "request": {"method": "DELETE", "path": path, "query": {"name": name}},
+                })));
+            }
+            let removed = need()?
+                .call(Method::Delete, &path, &[("name", name)], None, true)
+                .await?;
+            Ok(Output::Json(removed))
+        }
+    }
+}
+
+/// 1–64 characters, no control characters.
+fn check_name(name: &str) -> Result<(), Failure> {
+    if (1..=64).contains(&name.len()) && !name.chars().any(char::is_control) {
+        Ok(())
+    } else {
+        Err(Failure::Invalid(
+            "--name: 1 to 64 characters, no control characters".into(),
+        ))
+    }
+}
+
+/// 1–15 characters, no slash or whitespace (an interface name).
+fn check_interface(interface: &str) -> Result<(), Failure> {
+    if (1..=15).contains(&interface.len())
+        && !interface
+            .chars()
+            .any(|c| c == '/' || c.is_whitespace() || c.is_control())
+    {
+        Ok(())
+    } else {
+        Err(Failure::Invalid(
+            "--interface: 1 to 15 characters, no slash or whitespace".into(),
+        ))
+    }
+}
+
+/// 1–253 characters, no slash or whitespace (an IP address or host name).
+fn check_host(host: &str) -> Result<(), Failure> {
+    if (1..=253).contains(&host.len())
+        && !host
+            .chars()
+            .any(|c| c == '/' || c.is_whitespace() || c.is_control())
+    {
+        Ok(())
+    } else {
+        Err(Failure::Invalid(
+            "--host: 1 to 253 characters, no slash or whitespace".into(),
+        ))
+    }
+}
+
+/// 1–1024 characters. The message never includes the password.
+fn check_secret(secret: &str) -> Result<(), Failure> {
+    if (1..=1024).contains(&secret.len()) {
+        Ok(())
+    } else {
+        Err(Failure::Invalid(
+            "the password must be 1 to 1024 characters".into(),
+        ))
+    }
+}
+
+/// A secret (a Wi-Fi passphrase or a hotspot password): a file's (or stdin's) first line, without
+/// its line ending. Spaces are kept: they can be part of a secret.
+fn read_secret_line(file: &PathBuf) -> Result<String, Failure> {
     let mut text = String::new();
     let read = if file.as_os_str() == "-" {
         std::io::stdin().read_to_string(&mut text).map(|_| ())

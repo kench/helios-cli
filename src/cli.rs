@@ -96,6 +96,9 @@ pub enum Command {
     /// The Wi-Fi networks a device joins: list, set, remove.
     #[command(subcommand)]
     Wifi(crate::inventory::Wifi),
+    /// The mobile hotspots a device reads cellular signal from: list, add, remove.
+    #[command(subcommand)]
+    Cellular(crate::inventory::Cellular),
     /// The Control API's operations, their inputs and outputs (OpenAPI), as JSON.
     Schema {
         /// One operation, such as SetWifiNetwork.
@@ -247,6 +250,13 @@ async fn execute(cli: Cli) -> Result<output::Output, Failure> {
             }
             let client = connect(&cli).await?;
             crate::inventory::wifi(Some(&client), command).await
+        }
+        Command::Cellular(command) => {
+            if crate::inventory::cellular_offline(command) {
+                return crate::inventory::cellular(None, command).await;
+            }
+            let client = connect(&cli).await?;
+            crate::inventory::cellular(Some(&client), command).await
         }
     }
 }

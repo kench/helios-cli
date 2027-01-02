@@ -1,0 +1,74 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH heliosctl-cellular-add 1 0.9.0 "heliosctl 0.9.0" "Helios Manual"
+.SH NAME
+heliosctl\-cellular\-add \- Add a hotspot, or change one: the device saves it before this returns
+.SH SYNOPSIS
+\fBheliosctl cellular add\fR [\fB\-\-json\fR] [\fB\-\-show\-secrets\fR] [\fB\-\-endpoint\fR] [\fB\-\-host\fR] [\fB\-\-profile\fR] [\fB\-\-port\fR] [\fB\-\-region\fR] [\fB\-\-password\-file\fR] [\fB\-\-username\fR] [\fB\-\-no\-credential\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-name\fR> <\fB\-\-vendor\fR> <\fB\-\-interface\fR> <\fIDEVICE\fR> 
+.SH DESCRIPTION
+Add a hotspot, or change one: the device saves it before this returns
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+Print one JSON document on stdout, and errors as JSON on stderr
+.TP
+\fB\-\-name\fR \fI<NAME>\fR
+The hotspot\*(Aqs name (its key on the device), at most 64 characters
+.TP
+\fB\-\-show\-secrets\fR
+Show secrets in full: destinations\*(Aq and Wi\-Fi networks\*(Aq passphrases (else `***`)
+.TP
+\fB\-\-vendor\fR \fI<VENDOR>\fR
+Which adapter reads it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+netgear: Netgear Nighthawk (M6, M1)
+.IP \(bu 2
+fujisoft: Fujisoft +F FS030W (needs no credential)
+.IP \(bu 2
+glinet: GL.iNet (Mudi 7, GL\-E5800): needs the root SSH credential
+.RE
+.TP
+\fB\-\-endpoint\fR \fI<ENDPOINT>\fR
+The Control API\*(Aqs base URL (…/dev)
+.TP
+\fB\-\-interface\fR \fI<INTERFACE>\fR
+The uplink interface that currently reaches it (for example eth1 or wwan0)
+.TP
+\fB\-\-host\fR \fI<HOST>\fR
+The hotspot\*(Aqs management address on the LAN. Omit to auto\-detect it from the interface\*(Aqs default gateway
+.TP
+\fB\-\-profile\fR \fI<PROFILE>\fR
+The AWS profile: one that assumes helios\-operator [default: helios\-operator]
+.TP
+\fB\-\-port\fR \fI<PORT>\fR
+The management port (the web interface\*(Aqs TCP port, or the SSH port for GL.iNet). Defaults to 80 on the device
+.TP
+\fB\-\-region\fR \fI<REGION>\fR
+The AWS region [default: the profile\*(Aqs]
+.TP
+\fB\-\-password\-file\fR \fI<PASSWORD_FILE>\fR
+A file holding the management password, or \- for stdin. Omit only with \-\-no\-credential
+.TP
+\fB\-\-username\fR \fI<USERNAME>\fR
+The management user, when the hotspot needs one (GL.iNet\*(Aqs is root)
+.TP
+\fB\-\-no\-credential\fR
+The hotspot needs no credential (an open Fujisoft web interface)
+.TP
+\fB\-\-dry\-run\fR
+Check the input and print the request (the password hidden) without sending it
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIDEVICE\fR>
+A device ID (d\-…) or thing name (t\-…)
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH "SEE ALSO"
+\fBheliosctl\fR(1), for exit status, environment, files and security.

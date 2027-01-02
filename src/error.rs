@@ -14,7 +14,7 @@ pub mod exit {
     /// Not found: `DeviceNotFound`, `StreamNotFound`, `StreamSessionNotFound`.
     pub const NOT_FOUND: u8 = 3;
     /// Refused: `SettingUnavailable`, `StreamChangeRefused`, `WifiNetworkRefused`,
-    /// `DevicePowerRefused`, or the device's `rejected`.
+    /// `HotspotRefused`, `DevicePowerRefused`, or the device's `rejected`.
     pub const REFUSED: u8 = 4;
     /// The device didn't answer or apply in time: `DeviceUnreachable`, `--wait` timing out.
     pub const TIMED_OUT: u8 = 5;
@@ -106,6 +106,7 @@ impl Failure {
                 "SettingUnavailable"
                 | "StreamChangeRefused"
                 | "WifiNetworkRefused"
+                | "HotspotRefused"
                 | "DevicePowerRefused" => exit::REFUSED,
                 "DeviceUnreachable" => exit::TIMED_OUT,
                 "DeviceStateUnavailable" => exit::UNAVAILABLE,

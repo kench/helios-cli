@@ -25,7 +25,7 @@ order below, and ask the user before anything disruptive.
 ## The order for every change
 
 1. **Read first.** `heliosctl --json streams get <device> <stream>` (or `streams list`,
-   `inputs list`, `profiles list`, `wifi list`). Know the current state before changing it, and
+   `inputs list`, `profiles list`, `wifi list`, `cellular list`). Know the current state before changing it, and
    check that what you're about to set exists: a source in `inputs list`, a profile in
    `profiles list`.
 2. **Dry run.** Add `--dry-run` to the change. It checks the input with the service's own rules
@@ -38,7 +38,7 @@ order below, and ask the user before anything disruptive.
    that change: the API then returns the first result instead of applying it twice. The device
    applies a change before the command returns (or refuses all of it: exit 4, every refused
    setting listed, nothing changed); `--wait` then waits until the stream is actually `live` or
-   `stopped`. Wi-Fi changes (`wifi set`, `wifi remove`) take neither.
+   `stopped`. Wi-Fi and hotspot changes (`wifi set`, `wifi remove`, `cellular add`, `cellular remove`) take neither.
 5. **Check the result** from the exit code and the returned stream (`desired`, `reported`).
 
 ## Ask the user first

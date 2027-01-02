@@ -1,12 +1,14 @@
-//! Secrets in what heliosctl prints: a destination's passphrase (in its SRT/SRTLA URL) and a
-//! Wi-Fi network's passphrase. The Control API returns both to operators (owner, 2026-11-26),
-//! but heliosctl shows them as `***` unless `--show-secrets` is given, so they stay out of
-//! terminals, logs and agents' transcripts by default.
+//! Secrets in what heliosctl prints: a destination's passphrase (in its SRT/SRTLA URL), a Wi-Fi
+//! network's passphrase, and a hotspot credential's secret. The Control API returns the first two
+//! to operators (owner, 2026-11-26); a hotspot secret is never returned, but a `--dry-run` add
+//! echoes the request, so it's masked here too. heliosctl shows them as `***` unless
+//! `--show-secrets` is given, so they stay out of terminals, logs and agents' transcripts by
+//! default.
 
 use serde_json::Value;
 
-/// `value` with every secret in it replaced by `***`: each `passphrase` member that's a string,
-/// and the `passphrase` parameter of each `srt://` or `srtla://` URL.
+/// `value` with every secret in it replaced by `***`: each `passphrase` or `secret` member that's
+/// a string, and the `passphrase` parameter of each `srt://` or `srtla://` URL.
 #[must_use]
 pub fn hide(value: Value) -> Value {
     match value {
@@ -17,7 +19,9 @@ pub fn hide(value: Value) -> Value {
         Value::Object(map) => Value::Object(
             map.into_iter()
                 .map(|(key, value)| match value {
-                    Value::String(_) if key == "passphrase" => (key, Value::String("***".into())),
+                    Value::String(_) if key == "passphrase" || key == "secret" => {
+                        (key, Value::String("***".into()))
+                    }
                     other => (key, hide(other)),
                 })
                 .collect(),

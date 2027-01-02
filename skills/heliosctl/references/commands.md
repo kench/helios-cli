@@ -151,6 +151,23 @@ state). `pending` is deprecated: always false on Helios 0.16.0 and later.
 - `heliosctl --json wifi remove <device> --ssid <ssid>`, with `--dry-run`. Returns
   `{"removed": true|false}`.
 
+## Cellular hotspots
+
+- `heliosctl --json cellular list <device>`: the mobile hotspots the device reads cellular
+  signal from, each with its configuration (`name`, `vendor` (`netgear`, `fujisoft`, `glinet`),
+  `interface`, `host` when overridden, `port`, `security` (`password` or `none`)) merged with its
+  latest reading (`address` polled, `operator`, `technology`, `roaming`, `cellId`, `plmn`,
+  `bands`, and `lte`/`nr5g` signal blocks with `rsrpDbm`, `rsrqDb`, `sinrDb`, `rssiDbm`), or
+  `error` when it couldn't be read; plus `reportedAt`.
+- `heliosctl --json cellular add <device> --name <name> --vendor <netgear|fujisoft|glinet> --interface <iface>`:
+  add or replace a hotspot. `--host <ip>` overrides the address (the default is auto-detected
+  from the interface's gateway); `--port <n>` (default 80); `--password-file <file|->` (with
+  `--username <user>`) for a hotspot that needs a credential, or `--no-credential` for one that
+  doesn't; `--dry-run` (shows the password as `***`). The device saves it before the command
+  returns.
+- `heliosctl --json cellular remove <device> --name <name>`, with `--dry-run`. Returns
+  `{"removed": true|false}`.
+
 ## Schema
 
 - `heliosctl schema`: the Control API's OpenAPI description.
